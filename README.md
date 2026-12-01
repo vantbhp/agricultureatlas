@@ -21,7 +21,10 @@ Smallholder farmers face severe agronomic climate risks while remaining priced o
 
 The platform couples deterministic **FAO-56 Penman-Monteith** agro-physics (computing seven bounded reference agronomic indices) with a permissive **100% MIT / Apache-2.0 four-SKU foundation model stack** engineered for **Microsoft Azure NVIDIA GPUs** (`Standard_NC24ads_A100_v4`, `Standard_ND96isr_H100_v5`) and **NVIDIA Brev**, paired with `< 5 KB` `zlib`-compressed offline delta packets and a Zero-Literacy Sensory mobile experience for \$50–\$70 Android handsets (2–4 GB RAM).
 
-- **Full Technical Report (v1.0.0, OSF Preregistration Ready):** [`docs/technical-report/AGRICULTURE_ATLAS_TECHNICAL_REPORT_V1.md`](docs/technical-report/AGRICULTURE_ATLAS_TECHNICAL_REPORT_V1.md)
+- **Full Technical Report (v1.0.0, OSF Preregistration Ready):** [`docs/technical-report/AGRICULTURE_ATLAS_TECHNICAL_REPORT_V1.md`](docs/technical-report/AGRICULTURE_ATLAS_TECHNICAL_REPORT_V1.md) · Zenodo DOI [`10.5281/zenodo.24465446`](https://doi.org/10.5281/zenodo.24465446)
+- **Model, Data & 4-Stage Scientific Inventory:** [`docs/MODEL_AND_DATA_INVENTORY.md`](docs/MODEL_AND_DATA_INVENTORY.md)
+- **6-Month Engineering Roadmap (Dec 2026 – May 2027):** [`ROADMAP.md`](ROADMAP.md)
+- **Attribution & License Notices:** [`LICENSE`](LICENSE) (`Apache-2.0`) · [`NOTICE`](NOTICE) · [`DATA_LICENSE.md`](DATA_LICENSE.md) (`CC-BY-4.0`)
 - **Live Portal & Research Hub:** [`https://agricultureatlas.org`](https://agricultureatlas.org) · [`/research`](https://agricultureatlas.org/research) · [`/vi/research`](https://agricultureatlas.org/vi/research) · [`/en/chat`](https://agricultureatlas.org/en/chat) · [`/vi/chat`](https://agricultureatlas.org/vi/chat)
 - **API Gateway:** [`https://api.agricultureatlas.org`](https://api.agricultureatlas.org)
 
@@ -81,22 +84,17 @@ All production-core models are strictly **MIT** or **Apache-2.0**. Experimental 
 
 ---
 
-## Implementation vs. Grant-Gated Research Status (100% Honest Audit)
+## 4-Stage Scientific Lifecycle & Honest Audit
 
-Agriculture Atlas strictly distinguishes implemented deterministic artifacts from preregistered GPU workloads. **No neural accuracy, WER, MOS, or live hindcast metrics are fabricated.**
+Agriculture Atlas strictly separates **approved upstream research access**, **implemented deterministic software**, **preregistered/grant-gated GPU pipelines**, and **published open artifacts** (full breakdown in [`docs/MODEL_AND_DATA_INVENTORY.md`](docs/MODEL_AND_DATA_INVENTORY.md)). **No neural accuracy, WER, MOS, or live hindcast metrics are fabricated.**
 
-| Component | Status | Verification Scope |
+| Scientific Stage | Scope & Assets | Status / Verification |
 | :--- | :--- | :--- |
-| **FAO-56 Penman-Monteith & 7 Reference Indicators** | **Implemented (Tier-1)** | Deterministic physics & physical bounds runnable via `pytest` |
-| **5 Vietnam Zones + ISO `VN` Sovereignty Lock (incl. Hoàng Sa & Trường Sa)** | **Implemented (Tier-1)** | Locked in PostGIS DDL, Physics Engine, and API endpoints |
-| **ClickHouse H3 Zero-Leakage DDL (`model_init_time_utc <= valid_time_utc`)** | **Implemented (Tier-1)** | Schema & causal join view in `migrations/001_*.sql` |
-| **`< 5 KB` (`< 5,120 B`) `zlib` Offline H3 Delta Packet** | **Implemented (Tier-1)** | Lossless round-trip encoder/decoder & API endpoint |
-| **FastAPI Gateway, Astro Portal, Web Atlas & Zero-Literacy Mobile Prototype** | **Implemented (Tier-1)** | 4 mandatory UI states (`Loading`, `Empty`, `Error`, `Populated`) + regulatory copy checks |
-| **Live Planetary Computer STAC / GEE Non-Commercial Ingestion** | **Grant-Gated (Tier-2)** | Pending cloud storage & Azure NVIDIA GPU grant provisioning |
-| **`AA-SKU-1` Aurora / cBottle-SR / FourCastNet 3 Hindcasts vs. AIFS-ENS 2.0 & WeatherNext** | **Preregistered / Unmeasured (Tier-2)** | Pending Azure NVIDIA A100/H100 compute grant |
-| **`AA-SKU-2` TerraMind-1.0 & THOR-1.0 SAR/Thermal Fine-Tuning** | **Preregistered / Unmeasured (Tier-2)** | Pending Azure NVIDIA A100/H100 compute grant |
-| **`AA-SKU-3` Qwen3.8-27B NVFP4 / Qwen3-ASR / VieNeu-TTS Benchmarks** | **Preregistered / Unmeasured (Tier-2)** | Pending Azure NVIDIA H100 / Brev compute grant |
-| **`AA-SKU-4` Edge Leaf Pathology Training & \$50–\$70 Android Profiling** | **Preregistered / Unmeasured (Tier-2)** | Open VN datasets preregistered (`minhhungg/rice-disease-dataset`, `durian-disease-vinh-long`, `Project-AgML/*`); metrics unmeasured |
+| **1. Approved Research Access** | **Google Earth Engine** (Approved Non-Commercial Research Access), **Google DeepMind WeatherNext** (Approved Non-Commercial Research Access), **Microsoft Planetary Computer STAC**, **ECMWF AIFS-ENS 2.0** (`CC-BY-4.0`), **Overture Maps** | Upstream non-commercial / open access; raw upstream data & weights are **never** redistributed in this repo |
+| **2A. Implemented Deterministic Software (Offline CPU)** | **FAO-56 Penman-Monteith & 7 Reference Indicators**, **5 Vietnam Zones + ISO `VN` Sovereignty Lock (incl. Hoàng Sa & Trường Sa)**, **ClickHouse H3 Zero-Leakage DDL (`model_init_time_utc <= valid_time_utc`)**, **`< 5 KB` `zlib` Offline H3 Delta Codec**, **FastAPI Gateway, Astro Portal, Web Atlas & Zero-Literacy Mobile Prototype** | **Implemented (Tier-1)** — runnable and verified via `pytest -v` and GitHub Actions CI |
+| **2B. Custom Fine-Tuned & Neural Pipelines (GPU)** | **Microsoft Aurora v1.5** custom agro-downscaling (`AA-SKU-1`), **Chronos-2** time-series agro-forecasting pipeline, **TerraMind-1.0 / THOR-1.0** SAR+thermal fusion (`AA-SKU-2`), **Qwen3.8-27B NVFP4 / Qwen3-ASR / VieNeu-TTS** (`AA-SKU-3`), **MobileNetV4 / Gemma-4-E2B / Qwen3.5-0.8B** edge leaf pathology (`AA-SKU-4`) | **Preregistered / Grant-Gated (Tier-2)** — pending GPU compute allocation; neural benchmarks unmeasured |
+| **3. Published Open Artifacts** | **Zenodo v1.0.0 DOI [`10.5281/zenodo.24465446`](https://doi.org/10.5281/zenodo.24465446)** & **Concept DOI [`10.5281/zenodo.24465445`](https://doi.org/10.5281/zenodo.24465445)**, `Apache-2.0` first-party code (`LICENSE` + `NOTICE`), `CC-BY-4.0` Technical Report v1.0.0 (`DATA_LICENSE.md`), `CITATION.cff`, and [`ROADMAP.md`](ROADMAP.md) | **Published & Citable** — permanently archived on Zenodo and GitHub |
+| **4. License & Redistribution Boundaries** | First-party code/adapters (`Apache-2.0`) and docs/reports (`CC-BY-4.0`) strictly separated from third-party base weights/datasets (governed by upstream licenses) and compliant with Vietnam Law No. 90/2015/QH13 & Decree No. 38/2016/ND-CP | **Enforced** — documented in [`NOTICE`](NOTICE), [`DATA_LICENSE.md`](DATA_LICENSE.md), and [`docs/MODEL_AND_DATA_INVENTORY.md`](docs/MODEL_AND_DATA_INVENTORY.md) |
 
 ---
 
@@ -134,13 +132,19 @@ npm run build
 
 ```text
 agricultureatlas/
-├── LICENSE                                                    # Apache-2.0 license for all first-party software
+├── LICENSE                                                    # Canonical SPDX Apache-2.0 license for all first-party software
+├── NOTICE                                                     # Apache-2.0 attribution notice & third-party license boundary pointer
 ├── DATA_LICENSE.md                                            # CC-BY-4.0 report/data license & third-party model/dataset provenance
 ├── CITATION.cff                                               # CFF 1.2.0 scholarly citation metadata (ORCID linked)
 ├── .zenodo.json                                               # Zenodo archive metadata for DOI minting
 ├── README.md                                                  # Academic Open-Science overview & reproducible quickstart
+├── ROADMAP.md                                                 # 6-month open-science engineering roadmap (Dec 2026 – May 2027)
 ├── PRD.md                                                     # Phase 1 Vietnam Product Requirements, 4-SKU Golden Stack & 4 UI states
+├── .github/
+│   └── workflows/
+│       └── ci.yml                                             # GitHub Actions CI running pytest on push & PR
 ├── docs/
+│   ├── MODEL_AND_DATA_INVENTORY.md                            # 4-stage scientific lifecycle & license boundary inventory
 │   └── technical-report/
 │       ├── AGRICULTURE_ATLAS_TECHNICAL_REPORT_V1.md           # Publication-grade Technical Report v1.0 (Zenodo PDF/A & OSF ready)
 │       └── references.bib                                     # Machine-readable BibTeX bibliography

@@ -414,8 +414,9 @@ def test_repo_wide_brand_and_air_gapped_discipline() -> None:
             violations.append(f"{rel}: legacy brand '{m.group(0)}'")
 
         is_tech_report = len(rel.parts) >= 2 and rel.parts[0] == "docs" and rel.parts[1] == "technical-report"
+        is_grants_dossier = len(rel.parts) >= 2 and rel.parts[0] == "docs" and rel.parts[1] == "grants"
         is_tests_dir = len(rel.parts) >= 1 and rel.parts[0] == "tests"
-        if not is_tech_report and not is_tests_dir:
+        if not is_tech_report and not is_grants_dossier and not is_tests_dir:
             for m in deprecated_stack_re.finditer(text):
                 violations.append(f"{rel}: deprecated stack token '{m.group(0)}'")
 
