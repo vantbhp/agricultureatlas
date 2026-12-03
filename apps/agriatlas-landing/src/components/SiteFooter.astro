@@ -29,9 +29,22 @@ const researchDisplay = lang === 'vi' ? 'agricultureatlas.org/vi/research' : 'ag
     <div class="about">
       <p class="tagline">{t(lang, 'footer.tagline')}</p>
       <p class="sdg">{t(lang, 'footer.sdg')}</p>
-      <a class="galileo-pill" href={PROJECT_GALILEO_URL} target="_blank" rel="noopener noreferrer">
-        <span class="galileo-dot" aria-hidden="true"></span>
-        <span>{t(lang, 'footer.galileo')}</span>
+      <a
+        class="galileo-badge"
+        href={PROJECT_GALILEO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={t(lang, 'footer.galileo')}
+        title={t(lang, 'footer.galileo')}
+      >
+        <img
+          src="/powered-by-project-galileo.png"
+          alt="Powered by Cloudflare Project Galileo"
+          width="2172"
+          height="736"
+          loading="lazy"
+          decoding="async"
+        />
       </a>
     </div>
     <nav class="links" aria-label={t(lang, 'footer.contact')}>
@@ -216,29 +229,27 @@ const researchDisplay = lang === 'vi' ? 'agricultureatlas.org/vi/research' : 'ag
   .about { display: grid; gap: 10px; max-width: 520px; }
   .tagline { font-family: var(--display); font-size: var(--fs-m); font-weight: 600; font-stretch: 90%; color: var(--text); }
   .sdg { font-size: 14px; color: var(--emerald); }
-  .galileo-pill {
+  .galileo-badge {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
     justify-self: start;
-    margin-top: 4px;
-    padding: 5px 12px;
-    font-size: 12.5px;
-    line-height: 1.4;
-    color: var(--text-2);
-    text-decoration: none;
-    background: rgb(16 185 129 / 0.08);
-    border: 1px solid rgb(16 185 129 / 0.32);
-    border-radius: 999px;
-    transition: border-color 0.15s ease, color 0.15s ease;
+    margin-top: 6px;
+    padding: 6px 14px;
+    background: rgb(248 250 252 / 0.96);
+    border: 1px solid rgb(255 255 255 / 0.22);
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.28);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
   }
-  .galileo-pill:hover { color: #00F0FF; border-color: rgb(0 240 255 / 0.45); }
-  .galileo-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--emerald);
-    flex: none;
+  .galileo-badge:hover {
+    transform: translateY(-1px);
+    border-color: rgb(0 240 255 / 0.55);
+    box-shadow: 0 4px 16px rgb(0 240 255 / 0.16);
+  }
+  .galileo-badge img {
+    display: block;
+    height: 36px;
+    width: auto;
   }
   .links ul { display: grid; gap: 2px; list-style: none; margin: 0; padding: 0; }
   .links a { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); font-size: 15px; color: var(--text); text-decoration: none; }
