@@ -8,6 +8,7 @@ import {
   PI_NAME,
   PI_ORCID_ID,
   PI_ORCID_URL,
+  PROJECT_GALILEO_URL,
   RESEARCH_EMAIL,
   SITE_URL,
   chatUrl,
@@ -329,6 +330,14 @@ const bibtex = [
                 <a class="text-link" href={`mailto:${RESEARCH_EMAIL}`}><code>{RESEARCH_EMAIL}</code></a>
                 <a class="text-link" href={`mailto:${GRANTS_EMAIL}`}><code>{GRANTS_EMAIL}</code></a>
                 <a class="text-link" href={`mailto:${CONTACT_EMAIL}`}><code>{CONTACT_EMAIL}</code></a>
+              </dd>
+            </div>
+            <div>
+              <dt>{t(lang, 'research.gov.infra_label')}</dt>
+              <dd>
+                <a class="text-link" href={PROJECT_GALILEO_URL} target="_blank" rel="noopener noreferrer">
+                  {t(lang, 'research.gov.galileo_text')}
+                </a>
               </dd>
             </div>
           </dl>

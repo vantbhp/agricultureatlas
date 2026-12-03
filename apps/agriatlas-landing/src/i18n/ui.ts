@@ -119,6 +119,7 @@ export const dict = {
     'footer.grants_email_label': 'Open Science & Grants',
     'footer.grants_direct_label': 'Grants Desk',
     'footer.orcid_label': 'Verified ORCID iD',
+    'footer.galileo': 'Infrastructure protected by Cloudflare Project Galileo',
 
     'research.meta.title': 'Research & Open-Science Lab — Agriculture Atlas',
     'research.meta.description':
@@ -222,6 +223,8 @@ export const dict = {
     'research.gov.pi_label': 'Principal Investigator & Lead AI Systems Architect',
     'research.gov.orcid_label': 'Verified ORCID iD',
     'research.gov.contacts_label': 'Institutional & grant channels',
+    'research.gov.infra_label': 'Infrastructure protection',
+    'research.gov.galileo_text': 'Infrastructure protected by Cloudflare Project Galileo',
     'research.gov.license_note':
       'Maps and datasets for Vietnam include the Hoàng Sa and Trường Sa archipelagos. Open-science grant reviewers and research collaborators may contact the institutional addresses listed here.',
 
@@ -341,6 +344,7 @@ export const dict = {
     'footer.grants_email_label': 'Open Science & Grants',
     'footer.grants_direct_label': 'Tài trợ nghiên cứu',
     'footer.orcid_label': 'Verified ORCID iD',
+    'footer.galileo': 'Infrastructure protected by Cloudflare Project Galileo',
 
     'research.meta.title': 'Cổng Nghiên cứu & Khoa học Mở — Agriculture Atlas',
     'research.meta.description':
@@ -444,6 +448,8 @@ export const dict = {
     'research.gov.pi_label': 'Principal Investigator & Lead AI Systems Architect',
     'research.gov.orcid_label': 'Verified ORCID iD',
     'research.gov.contacts_label': 'Kênh liên hệ học thuật & tài trợ',
+    'research.gov.infra_label': 'Bảo vệ hạ tầng',
+    'research.gov.galileo_text': 'Infrastructure protected by Cloudflare Project Galileo',
     'research.gov.license_note':
       'Bản đồ và bộ dữ liệu về Việt Nam bao gồm quần đảo Hoàng Sa và quần đảo Trường Sa. Hội đồng thẩm định tài trợ và đối tác nghiên cứu có thể liên hệ trực tiếp qua các địa chỉ email chính thức tại đây.',
 

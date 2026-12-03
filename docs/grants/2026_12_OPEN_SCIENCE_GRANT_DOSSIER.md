@@ -166,7 +166,7 @@ ORCID: https://orcid.org/0009-0005-3514-106X | https://agricultureatlas.org
 | **Google DeepMind WeatherNext** | Non-Commercial Research | **Approved** | Active non-commercial research verification access |
 | **NVIDIA Brev (`$1,000` Compute Grant)** | Submitted by Founder | **Submitted — Awaiting Response** | Deadline: **Dec 18, 2026**; awaiting NVIDIA reply |
 | **Google Antigravity for Science** | `van.le@agricultureatlas.org` | **Active in Review Queue** | Weekly cohort reviews running through **mid-December 2026** |
-| **Cloudflare Project Galileo** | `van.le@agricultureatlas.org` | **Submitted — Follow-Up Ready** | 22-day update draft in Section 5A (attaching Zenodo DOI + Apache-2.0 repo) |
+| **Cloudflare Project Galileo** | `van.le@agricultureatlas.org` | **Approved & Upgraded (`Business`, `\$0/mo`)** | Approved Dec 3, 2026 (`140` entitlements: Business WAF, OWASP, DDoS, Smart Tiered Cache, Polish/WebP, Rate Limiting) |
 | **Google TPU Research Cloud (TRC)** | `van.le@agricultureatlas.org` | **Submitted (Nov 5) — Follow-Up Ready** | Follow-up draft in Section 5B (attaching Zenodo DOI + Apache-2.0 repo + PyTorch/TorchTPU open-weights commitment) |
 | **OpenAI Codex for Open Source** | `van.le@agricultureatlas.org` | **Ready to Submit** | 1 personal maintainer seat (Section 1; `475`-char rationale verified `<= 500`) |
 | **OpenAI ChatGPT for Academic Researchers** | `van.le@agricultureatlas.org` | **Ready to Submit** | 50,000-seat expansion (Nov 23, 2026); 3 seats / 12 months (Section 2) |

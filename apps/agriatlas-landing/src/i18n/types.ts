@@ -20,6 +20,7 @@ export const RESEARCH_EMAIL = 'research@agricultureatlas.org';
 export const GRANTS_EMAIL = 'grants@agricultureatlas.org';
 export const PI_ORCID_ID = '0009-0005-3514-106X';
 export const PI_ORCID_URL = 'https://orcid.org/0009-0005-3514-106X';
+export const PROJECT_GALILEO_URL = 'https://www.cloudflare.com/galileo/';
 
 /** Localized assistant URL: https://agricultureatlas.org/{lang}/chat */
 export function chatUrl(lang: Lang): string {
@@ -86,7 +87,7 @@ export const DICT_KEYS = [
   'cta.title', 'cta.body', 'cta.primary', 'cta.partner',
   // footer
   'footer.tagline', 'footer.sdg', 'footer.research', 'footer.github', 'footer.privacy', 'footer.terms', 'footer.contact', 'footer.copyright',
-  'footer.leadership_heading', 'footer.pi_role', 'footer.pi_email_label', 'footer.grants_email_label', 'footer.grants_direct_label', 'footer.orcid_label',
+  'footer.leadership_heading', 'footer.pi_role', 'footer.pi_email_label', 'footer.grants_email_label', 'footer.grants_direct_label', 'footer.orcid_label', 'footer.galileo',
   // research open-science portal
   'research.meta.title', 'research.meta.description',
   'research.eyebrow', 'research.title', 'research.lead', 'research.disclaimer',
@@ -116,7 +117,7 @@ export const DICT_KEYS = [
   'research.status.pending_label', 'research.status.pending_1', 'research.status.pending_2', 'research.status.pending_3',
   'research.status.note',
   'research.gov.title', 'research.gov.lead',
-  'research.gov.pi_label', 'research.gov.orcid_label', 'research.gov.contacts_label', 'research.gov.license_note',
+  'research.gov.pi_label', 'research.gov.orcid_label', 'research.gov.contacts_label', 'research.gov.infra_label', 'research.gov.galileo_text', 'research.gov.license_note',
   // legal pages
   'legal.updated', 'legal.back_home',
   // 404
