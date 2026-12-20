@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import hmac
+import logging
+import math
+import os
+import uuid
 from dataclasses import asdict
 from pathlib import Path as FilePath
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
-from fastapi import FastAPI, HTTPException, Path, Query
+from fastapi import FastAPI, Header, HTTPException, Path, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -48,6 +53,53 @@ from app.core.gee_atlas_service import (
     is_gee_configured,
     sample_gee_point_telemetry,
 )
+from app.core.open_meteo_service import (
+    fetch_reference_nwp_7d,
+    get_nwp_egress_stats,
+    is_nwp_configured,
+)
+from app.core.security_guard import (
+    acquire_concurrency_slot,
+    check_daily_token_budget,
+    check_rate_limit,
+    get_client_ip,
+    is_researcher_authorized,
+    is_session_enforcement_enabled,
+    mint_session_token,
+    record_token_usage,
+    resolve_permitted_model,
+    validate_vietnam_geofence,
+    verify_session_token,
+    verify_turnstile_token,
+)
+
+_LOGGER = logging.getLogger(__name__)
+_IS_PRODUCTION = os.environ.get("ATLAS_ENV", "").strip().lower() == "production"
+_MAX_REQUEST_BODY_BYTES = 32_768
+_ALLOWED_LAND_USES = frozenset({"paddy", "orchard", "cropland", "farmland", "vineyard", "aquaculture"})
+
+
+def _parse_allowed_origins() -> List[str]:
+    raw = os.environ.get("ALLOWED_ORIGINS", "").strip()
+    if raw:
+        origins = [o.strip() for o in raw.split(",") if o.strip() and o.strip() != "*"]
+        if origins:
+            return origins
+    defaults = [
+        "https://agricultureatlas.org",
+        "https://www.agricultureatlas.org",
+    ]
+    if not _IS_PRODUCTION:
+        defaults.extend(
+            [
+                "http://127.0.0.1:4321",
+                "http://localhost:4321",
+                "http://127.0.0.1:8090",
+                "http://localhost:8090",
+            ]
+        )
+    return defaults
+
 
 app = FastAPI(
     title="Agriculture Atlas Virtual Agro-Sensor & Open-Science SKU Gateway",
@@ -56,32 +108,78 @@ app = FastAPI(
         "100% Non-Commercial Open-Science Reference Agronomic Indices & Zero-IoT "
         "Virtual Agro-Sensor Gateway (https://agricultureatlas.org | https://api.agricultureatlas.org)"
     ),
+    docs_url=None if _IS_PRODUCTION else "/docs",
+    redoc_url=None if _IS_PRODUCTION else "/redoc",
+    openapi_url=None if _IS_PRODUCTION else "/openapi.json",
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_parse_allowed_origins(),
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["*"],
+    allow_headers=[
+        "Content-Type",
+        "X-Atlas-Session",
+        "X-Researcher-Key",
+        "X-Admin-Refresh-Token",
+    ],
 )
+
+
+@app.middleware("http")
+async def enforce_max_body_size(request: Request, call_next: Any) -> Response:
+    """Reject oversized HTTP request payloads before JSON parsing (32 KB cap)."""
+    cl_header = request.headers.get("content-length")
+    if cl_header:
+        try:
+            if int(cl_header) > _MAX_REQUEST_BODY_BYTES:
+                return JSONResponse(
+                    status_code=413,
+                    content={"detail": "Request payload exceeds 32 KB limit."},
+                )
+        except ValueError:
+            return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length header."})
+    if request.method in ("POST", "PUT", "PATCH"):
+        body = await request.body()
+        if len(body) > _MAX_REQUEST_BODY_BYTES:
+            return JSONResponse(
+                status_code=413,
+                content={"detail": "Request payload exceeds 32 KB limit."},
+            )
+    return await call_next(request)
+
+
+class SessionExchangeRequest(BaseModel):
+    turnstile_token: str = Field("", max_length=4096)
 
 
 class ChatHistoryMessage(BaseModel):
     role: str = Field(..., pattern="^(user|assistant)$")
-    content: str = Field(..., min_length=1, max_length=2500)
+    content: str = Field(..., min_length=1, max_length=1500)
 
 
 class AgroChatRequest(BaseModel):
-    message: str = Field(..., min_length=1, max_length=3000)
+    message: str = Field(..., min_length=1, max_length=2500)
     model: str = Field(DEFAULT_PRIMARY_MODEL, max_length=64)
     lang: str = Field("vi", max_length=8)
-    h3_index: str = Field("8765b566affffff", min_length=5, max_length=32)
+    h3_index: str = Field("8765b566affffff", pattern="^[0-9a-fA-F]{5,32}$")
     agro_zone_code: Optional[str] = Field(None, max_length=24)
     lat: Optional[float] = Field(None, ge=-90.0, le=90.0)
     lon: Optional[float] = Field(None, ge=-180.0, le=180.0)
-    history: List[ChatHistoryMessage] = Field(default_factory=list)
+    history: List[ChatHistoryMessage] = Field(default_factory=list, max_length=6)
+    # Kept purely for backward compatibility with older clients; strictly ignored server-side.
     gee_telemetry: Optional[Dict[str, Any]] = None
+
+
+def _finite_clamp(value: Any, fallback: float, lo: float, hi: float) -> float:
+    try:
+        num = float(value)
+        if not math.isfinite(num):
+            return fallback
+        return max(lo, min(hi, num))
+    except (TypeError, ValueError):
+        return fallback
 
 
 def _resolve_zone_by_coords(lat: float, lon: float) -> str:
@@ -97,42 +195,75 @@ def _resolve_zone_by_coords(lat: float, lon: float) -> str:
     return "VN_CCC"
 
 
-def _evaluate_reading_with_gee(
+def _evaluate_reading_with_server_context(
     h3_index: str,
     agro_zone_code: Optional[str],
     gee_telemetry: Optional[Dict[str, Any]],
+    nwp_reference: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Evaluate 7 FAO-56 reference indices, overriding zone defaults with live GEE telemetry when available."""
+    """Evaluate 7 FAO-56 indices strictly from server-verified GEE & NWP observations."""
     zone = resolve_agro_zone_for_h3(h3_index=h3_index, requested_zone=agro_zone_code)
     defaults = zone["default_meteo"]
-    gt = gee_telemetry if (gee_telemetry and gee_telemetry.get("gee_live")) else {}
+    gt = gee_telemetry if (isinstance(gee_telemetry, dict) and gee_telemetry.get("gee_live")) else {}
+    nwp_today = (
+        nwp_reference.get("today")
+        if (isinstance(nwp_reference, dict) and nwp_reference.get("nwp_live") and isinstance(nwp_reference.get("today"), dict))
+        else {}
+    )
 
-    t_min = gt.get("temp_min_c") if gt.get("temp_min_c") is not None else defaults["temp_min_c"]
-    t_max = gt.get("temp_max_c") if gt.get("temp_max_c") is not None else defaults["temp_max_c"]
+    t_min_raw = nwp_today.get("temp_min_c")
+    if t_min_raw is None:
+        t_min_raw = gt.get("temp_min_c")
+    t_max_raw = nwp_today.get("temp_max_c")
+    if t_max_raw is None:
+        t_max_raw = gt.get("temp_max_c")
+
+    t_min = _finite_clamp(t_min_raw, float(defaults["temp_min_c"]), -15.0, 50.0)
+    t_max = _finite_clamp(t_max_raw, float(defaults["temp_max_c"]), -10.0, 55.0)
     if t_max < t_min:
         t_max = t_min
-    precip = gt.get("precip_mm_day") if gt.get("precip_mm_day") is not None else defaults["precip_mm_24h"]
-    soil_m = gt.get("soil_moisture_pct") if gt.get("soil_moisture_pct") is not None else defaults["smap_surface_moisture_pct"]
-    ndwi_v = gt.get("ndwi") if gt.get("ndwi") is not None else defaults["ndwi_sentinel2"]
-    rad_v = gt.get("solar_radiation_mj_m2_day")
-    if rad_v is None or rad_v < 2.0 or rad_v > 38.0:
-        rad_v = defaults["solar_radiation_mj_m2_day"]
-    land_use = gt.get("inferred_land_use") or zone["default_land_use"]
+
+    rh_raw = nwp_today.get("rh_mean_pct")
+    rh_val = _finite_clamp(rh_raw, float(defaults["relative_humidity_pct"]), 5.0, 100.0)
+
+    wind_kmh = nwp_today.get("wind_max_kmh")
+    wind_ms = _finite_clamp(
+        (float(wind_kmh) / 3.6) if wind_kmh is not None else None,
+        float(defaults["wind_speed_2m_ms"]),
+        0.0,
+        45.0,
+    )
+
+    precip_raw = nwp_today.get("precip_mm")
+    if precip_raw is None:
+        precip_raw = gt.get("precip_mm_day")
+    precip = _finite_clamp(precip_raw, float(defaults["precip_mm_24h"]), 0.0, 600.0)
+
+    soil_m = _finite_clamp(gt.get("soil_moisture_pct"), float(defaults["smap_surface_moisture_pct"]), 0.0, 100.0)
+    ndwi_v = _finite_clamp(gt.get("ndwi"), float(defaults["ndwi_sentinel2"]), -1.0, 1.0)
+
+    rad_raw = nwp_today.get("solar_mj_m2")
+    if rad_raw is None:
+        rad_raw = gt.get("solar_radiation_mj_m2_day")
+    rad_v = _finite_clamp(rad_raw, float(defaults["solar_radiation_mj_m2_day"]), 2.0, 38.0)
+
+    inferred_lu = str(gt.get("inferred_land_use") or "").strip().lower()
+    land_use = inferred_lu if inferred_lu in _ALLOWED_LAND_USES else zone["default_land_use"]
 
     sensor_input = VirtualAgroSensorInput(
         h3_index=h3_index,
         agro_zone_code=zone["zone_code"],
         dominant_land_use=land_use,
-        temp_min_c=float(t_min),
-        temp_max_c=float(t_max),
-        relative_humidity_pct=float(defaults["relative_humidity_pct"]),
-        wind_speed_2m_ms=float(defaults["wind_speed_2m_ms"]),
-        solar_radiation_mj_m2_day=float(rad_v),
-        precip_mm_24h=float(max(0.0, precip)),
+        temp_min_c=t_min,
+        temp_max_c=t_max,
+        relative_humidity_pct=rh_val,
+        wind_speed_2m_ms=wind_ms,
+        solar_radiation_mj_m2_day=rad_v,
+        precip_mm_24h=precip,
         elevation_m=float(defaults["elevation_m"]),
-        smap_surface_moisture_pct=float(min(100.0, max(0.0, soil_m))),
+        smap_surface_moisture_pct=soil_m,
         sar_vh_vv_db=float(defaults["sar_vh_vv_db"]),
-        ndwi_sentinel2=float(max(-1.0, min(1.0, ndwi_v))),
+        ndwi_sentinel2=ndwi_v,
         estuary_salinity_g_l=float(defaults["estuary_salinity_g_l"]),
         canal_distance_m=float(defaults["canal_distance_m"]),
         tidal_surge_m=float(defaults["tidal_surge_m"]),
@@ -155,7 +286,7 @@ def _evaluate_reading_with_gee(
 
 @app.get("/healthz", tags=["System"])
 def healthz() -> Dict[str, Any]:
-    """Liveness, Air-Gapped Open-Science, and sovereignty readiness check for Agriculture Atlas Gateway."""
+    """Liveness, Open-Science, and sovereignty readiness check for Agriculture Atlas Gateway."""
     return {
         "status": "ok",
         "project": __project__,
@@ -180,85 +311,251 @@ def healthz() -> Dict[str, Any]:
         "sku_count": len(OPEN_SCIENCE_AZURE_AURORA_SKUS),
         "foundry_configured": is_foundry_configured(),
         "gee_configured": is_gee_configured(),
+        "nwp_configured": is_nwp_configured(),
+        "session_enforcement": is_session_enforcement_enabled(),
+    }
+
+
+@app.post("/api/v1/auth/session", tags=["Security & Turnstile"])
+def exchange_turnstile_session(
+    req: SessionExchangeRequest,
+    request: Request,
+) -> Dict[str, Any]:
+    """Verify Cloudflare Turnstile token and mint a short-lived HMAC session token."""
+    client_ip = get_client_ip(request.headers, request.client.host if request.client else None)
+    allowed, retry_after = check_rate_limit("auth_session", client_ip, per_minute=10, per_hour=60)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many session verification requests. Please wait and retry.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    ok, reason = verify_turnstile_token(req.turnstile_token, client_ip)
+    if not ok:
+        raise HTTPException(
+            status_code=403,
+            detail="Security verification failed. Please complete the Cloudflare Turnstile check.",
+        )
+
+    ua = request.headers.get("user-agent", "")
+    session = mint_session_token(client_ip=client_ip, user_agent=ua, ttl_seconds=1800)
+    return {
+        **session,
+        "verified": True,
+        "verification_mode": reason,
     }
 
 
 @app.get("/api/v1/chat/models", tags=["Azure Foundry Agronomic Chat"])
 def list_foundry_chat_models() -> Dict[str, Any]:
-    """Return available Azure AI Foundry inference models for agricultureatlas.org/chat."""
+    """Return available Azure AI Foundry inference models and security tier policy."""
     return {
         "foundry_live": is_foundry_configured(),
         "default_model": DEFAULT_PRIMARY_MODEL,
         "sovereignty_guardrail": "VN_ISO_STRICT_TWO_LAYER",
+        "domain_guardrail": "AGRONOMY_CLIMATE_FOUR_LAYER",
+        "session_required": is_session_enforcement_enabled(),
         "models": get_allowed_models(),
     }
 
 
+@app.get("/api/v1/weather/forecast", tags=["Open Atmospheric Model Reference (Track A)"])
+def read_reference_atmospheric_nwp(
+    request: Request,
+    response: Response,
+    lat: float = Query(..., ge=-85.0, le=85.0, description="WGS84 latitude (Vietnam pilot zone)"),
+    lon: float = Query(..., ge=-180.0, le=180.0, description="WGS84 longitude (Vietnam pilot zone)"),
+    lang: str = Query("vi", max_length=8),
+) -> Dict[str, Any]:
+    """Return 7-day open numerical atmospheric model reference data (ECMWF IFS / GFS, cached 3h on 0.25 deg grid)."""
+    try:
+        validate_vietnam_geofence(lat, lon)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    client_ip = get_client_ip(request.headers, request.client.host if request.client else None)
+    allowed, retry_after = check_rate_limit("weather_forecast", client_ip, per_minute=20, per_hour=180)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Atmospheric reference rate limit exceeded. Please wait briefly.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    payload = fetch_reference_nwp_7d(lat=lat, lon=lon, lang=lang)
+    response.headers["Cache-Control"] = "public, max-age=1800, s-maxage=3600"
+    return {
+        **payload,
+        "egress_guard": {
+            "grid_resolution_deg": 0.25,
+            "cache_ttl_seconds": get_nwp_egress_stats()["cache_ttl_seconds"],
+        },
+    }
+
+
 @app.post("/api/v1/chat", tags=["Azure Foundry Agronomic Chat"])
-def post_agronomic_chat(req: AgroChatRequest) -> Dict[str, Any]:
-    """Grounded bilingual agronomic reference chat powered by Azure AI Foundry + FAO-56 + GEE."""
+def post_agronomic_chat(
+    req: AgroChatRequest,
+    request: Request,
+    x_atlas_session: Optional[str] = Header(default=None, alias="X-Atlas-Session"),
+    x_researcher_key: Optional[str] = Header(default=None, alias="X-Researcher-Key"),
+) -> Dict[str, Any]:
+    """Grounded bilingual agronomy & climate reference chat with 4-layer guardrail and anti-abuse controls."""
+    client_ip = get_client_ip(request.headers, request.client.host if request.client else None)
+    researcher_ok = is_researcher_authorized(x_researcher_key)
+
+    allowed, retry_after = check_rate_limit(
+        "chat",
+        client_ip,
+        per_minute=20 if researcher_ok else 6,
+        per_hour=120 if researcher_ok else 30,
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Rate limit reached for Agronomic Assistant. Please wait a moment before sending another question.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    if is_session_enforcement_enabled() and not researcher_ok:
+        ua = request.headers.get("user-agent", "")
+        if not verify_session_token(x_atlas_session, client_ip=client_ip, user_agent=ua):
+            raise HTTPException(
+                status_code=401,
+                detail="Valid Cloudflare Turnstile session required (X-Atlas-Session).",
+            )
+
     zone_code = req.agro_zone_code
     if zone_code is not None and zone_code not in VIETNAM_AGRO_ZONES:
         raise HTTPException(
             status_code=400,
             detail=f"Unsupported agro_zone_code '{zone_code}'. Must be one of {list(VIETNAM_AGRO_ZONES.keys())}",
         )
-    if zone_code is None and req.lat is not None and req.lon is not None:
-        zone_code = _resolve_zone_by_coords(req.lat, req.lon)
 
-    gee_data = req.gee_telemetry
-    if gee_data is None and req.lat is not None and req.lon is not None and is_gee_configured():
-        gee_data = sample_gee_point_telemetry(req.lat, req.lon)
+    if req.lat is not None and req.lon is not None:
+        try:
+            validate_vietnam_geofence(req.lat, req.lon)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if zone_code is None:
+            zone_code = _resolve_zone_by_coords(req.lat, req.lon)
 
-    grounded = _evaluate_reading_with_gee(
-        h3_index=req.h3_index,
-        agro_zone_code=zone_code,
-        gee_telemetry=gee_data,
+    allowed_ids = [m["id"] for m in get_allowed_models()]
+    effective_model, model_downgraded = resolve_permitted_model(
+        requested_model=req.model,
+        researcher_authorized=researcher_ok,
+        allowed_model_ids=allowed_ids,
     )
 
-    try:
-        chat_res = run_foundry_agronomic_chat(
-            message=req.message,
-            model=req.model,
-            lang=req.lang,
-            history=[{"role": h.role, "content": h.content} for h in req.history],
-            grounded_reading=grounded,
+    within_budget, _budget_stats = check_daily_token_budget()
+    budget_degraded = not within_budget
+
+    with acquire_concurrency_slot(client_ip, max_concurrent=4 if researcher_ok else 2) as acquired:
+        if not acquired:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many concurrent chat requests from this network. Please wait for the active reply.",
+                headers={"Retry-After": "10"},
+            )
+
+        # Zero-trust client policy: NEVER trust req.gee_telemetry from client payload.
+        gee_data: Optional[Dict[str, Any]] = None
+        nwp_ref: Optional[Dict[str, Any]] = None
+        if req.lat is not None and req.lon is not None:
+            if is_gee_configured():
+                gee_data = sample_gee_point_telemetry(req.lat, req.lon)
+            if is_nwp_configured():
+                nwp_ref = fetch_reference_nwp_7d(req.lat, req.lon, lang=req.lang)
+
+        grounded = _evaluate_reading_with_server_context(
+            h3_index=req.h3_index,
+            agro_zone_code=zone_code,
             gee_telemetry=gee_data,
+            nwp_reference=nwp_ref,
         )
-    except RuntimeError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+        try:
+            chat_res = run_foundry_agronomic_chat(
+                message=req.message,
+                model=effective_model,
+                lang=req.lang,
+                history=[{"role": h.role, "content": h.content} for h in req.history],
+                grounded_reading=grounded,
+                gee_telemetry=gee_data,
+                nwp_reference=nwp_ref,
+                budget_degraded=budget_degraded,
+                model_downgraded=model_downgraded,
+            )
+        except RuntimeError as exc:
+            req_id = uuid.uuid4().hex[:12]
+            _LOGGER.warning("Chat upstream failure [%s]: %s", req_id, exc)
+            raise HTTPException(
+                status_code=502,
+                detail=f"Agronomic inference service temporarily unavailable (ref: {req_id}).",
+            ) from exc
+
+        if chat_res.get("foundry_live") and isinstance(chat_res.get("usage"), dict):
+            total_toks = int(chat_res["usage"].get("total_tokens", 0) or 0)
+            if total_toks > 0:
+                record_token_usage(str(chat_res.get("model", effective_model)), total_toks)
 
     is_vi = req.lang.lower().startswith("vi")
     return {
         **chat_res,
         "grounded_reading": grounded,
         "gee_telemetry": gee_data,
+        "nwp_reference": nwp_ref,
         "disclaimer": (
-            "Chỉ số nông học chỉ mang tính tham khảo từ công thức FAO-56 và Google Earth Engine, "
-            "không phải bản tin dự báo hay cảnh báo khí tượng thủy văn chính thức."
+            "Chỉ số nông học và dữ liệu mô phỏng số trị khí quyển mở (ECMWF IFS / GFS) chỉ mang tính tham khảo, "
+            "không phải bản tin dự báo hay cảnh báo khí tượng thủy văn chính thức (đối chiếu https://nchmf.gov.vn)."
             if is_vi
-            else "Reference agronomic indices derived from FAO-56 physics and Google Earth Engine only. "
-            "Not official weather forecasts or statutory warnings."
+            else "Reference agronomic indices and open atmospheric model data (ECMWF IFS / GFS) only. "
+            "Not official weather forecasts or statutory warnings (verify at https://nchmf.gov.vn)."
         ),
     }
 
 
 @app.get("/api/v1/gee/layers", tags=["Google Earth Engine Atlas"])
 def read_gee_map_layers(
-    refresh: bool = Query(False, description="Force refresh cached GEE map tile URLs"),
+    response: Response,
+    refresh: bool = Query(False, description="Admin-only force refresh (requires X-Admin-Refresh-Token)"),
+    x_admin_refresh_token: Optional[str] = Header(default=None, alias="X-Admin-Refresh-Token"),
 ) -> Dict[str, Any]:
-    """Return live Google Earth Engine XYZ map tile URLs (zero self-hosted map tiles)."""
-    return get_gee_map_layers(force_refresh=refresh)
+    """Return live Google Earth Engine XYZ map tile URLs (cached 90m, single-flight protected)."""
+    allow_refresh = False
+    if refresh:
+        expected = os.environ.get("ADMIN_REFRESH_TOKEN", "").strip()
+        if expected and x_admin_refresh_token and hmac.compare_digest(x_admin_refresh_token.strip(), expected):
+            allow_refresh = True
+    response.headers["Cache-Control"] = "public, max-age=1800"
+    return get_gee_map_layers(force_refresh=allow_refresh)
 
 
 @app.get("/api/v1/gee/sample", tags=["Google Earth Engine Atlas"])
 def read_gee_point_sample(
-    lat: float = Query(..., ge=-85.0, le=85.0, description="WGS84 latitude"),
-    lon: float = Query(..., ge=-180.0, le=180.0, description="WGS84 longitude"),
-    h3_index: str = Query("8765b566affffff", min_length=5, max_length=32),
+    request: Request,
+    response: Response,
+    lat: float = Query(..., ge=-85.0, le=85.0, description="WGS84 latitude (Vietnam pilot zone)"),
+    lon: float = Query(..., ge=-180.0, le=180.0, description="WGS84 longitude (Vietnam pilot zone)"),
+    h3_index: str = Query("8765b566affffff", pattern="^[0-9a-fA-F]{5,32}$"),
     agro_zone_code: Optional[str] = Query(None),
 ) -> Dict[str, Any]:
     """Sample live Google Earth Engine satellite observations at (lat, lon) and compute 7 FAO-56 indices."""
+    try:
+        validate_vietnam_geofence(lat, lon)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    client_ip = get_client_ip(request.headers, request.client.host if request.client else None)
+    allowed, retry_after = check_rate_limit("gee_sample", client_ip, per_minute=15, per_hour=120)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Satellite telemetry rate limit exceeded. Please wait briefly.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
     if agro_zone_code is not None and agro_zone_code not in VIETNAM_AGRO_ZONES:
         raise HTTPException(
             status_code=400,
@@ -266,7 +563,14 @@ def read_gee_point_sample(
         )
     zone_code = agro_zone_code or _resolve_zone_by_coords(lat, lon)
     gee_data = sample_gee_point_telemetry(lat, lon)
-    reading = _evaluate_reading_with_gee(h3_index=h3_index, agro_zone_code=zone_code, gee_telemetry=gee_data)
+    nwp_ref = fetch_reference_nwp_7d(lat, lon) if is_nwp_configured() else None
+    reading = _evaluate_reading_with_server_context(
+        h3_index=h3_index,
+        agro_zone_code=zone_code,
+        gee_telemetry=gee_data,
+        nwp_reference=nwp_ref,
+    )
+    response.headers["Cache-Control"] = "public, max-age=600"
     return {
         "gee_telemetry": gee_data,
         "reading": reading,
@@ -288,11 +592,11 @@ def read_open_science_sku_manifest() -> Dict[str, Any]:
 
 @app.get("/api/v1/agro/h3/{h3_index}", tags=["Virtual Agro-Sensor Twin"])
 def read_h3_virtual_sensor_twin(
-    h3_index: str = Path(..., min_length=5, max_length=32, description="H3 Res-7 or Res-8 index"),
+    h3_index: str = Path(..., pattern="^[0-9a-fA-F]{5,32}$", description="H3 Res-7 or Res-8 index"),
     agro_zone_code: Optional[str] = Query(
         None, description="Optional Vietnam Agro-Ecological Zone code (VN_MKD, VN_CH, VN_RRD_NWM, VN_CCC, VN_HS_TS)"
     ),
-    dominant_land_use: Optional[str] = Query(
+    dominant_land_use: Optional[Literal["paddy", "orchard", "cropland", "farmland", "vineyard", "aquaculture"]] = Query(
         None, description="OvertureMaps land_use subtype (paddy, orchard, cropland, farmland, vineyard, aquaculture)"
     ),
     temp_min_c: Optional[float] = Query(None, ge=-15.0, le=50.0),
@@ -393,7 +697,7 @@ def read_h3_virtual_sensor_twin(
 
 @app.get("/api/v1/agro/delta-packet/{h3_index}", tags=["Offline Field Delta Packet (<5KB)"])
 def read_h3_agro_delta_packet(
-    h3_index: str = Path(..., min_length=5, max_length=32, description="H3 Res-7 or Res-8 index"),
+    h3_index: str = Path(..., pattern="^[0-9a-fA-F]{5,32}$", description="H3 Res-7 or Res-8 index"),
     agro_zone_code: Optional[str] = Query(
         None, description="Optional Vietnam Agro-Ecological Zone code"
     ),
@@ -467,6 +771,10 @@ def run_zero_footprint_server(host: str = "127.0.0.1", port: int = 8090) -> None
             body_in = b""
             if method == "POST":
                 length = int(self.headers.get("Content-Length", "0") or "0")
+                if length > _MAX_REQUEST_BODY_BYTES:
+                    self.send_response(413)
+                    self.end_headers()
+                    return
                 body_in = self.rfile.read(length) if length > 0 else b""
             with asgi_lock:
                 if method == "OPTIONS":
@@ -520,5 +828,3 @@ def run_zero_footprint_server(host: str = "127.0.0.1", port: int = 8090) -> None
 
 if __name__ == "__main__":
     run_zero_footprint_server()
-
-

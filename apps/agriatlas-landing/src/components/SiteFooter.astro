@@ -29,23 +29,26 @@ const researchDisplay = lang === 'vi' ? 'agricultureatlas.org/vi/research' : 'ag
     <div class="about">
       <p class="tagline">{t(lang, 'footer.tagline')}</p>
       <p class="sdg">{t(lang, 'footer.sdg')}</p>
-      <a
-        class="galileo-badge"
-        href={PROJECT_GALILEO_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={t(lang, 'footer.galileo')}
-        title={t(lang, 'footer.galileo')}
-      >
-        <img
-          src="/powered-by-project-galileo.png"
-          alt="Powered by Cloudflare Project Galileo"
-          width="2172"
-          height="736"
-          loading="lazy"
-          decoding="async"
-        />
-      </a>
+      <div class="footer-badges">
+        <a
+          class="galileo-badge"
+          href={PROJECT_GALILEO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t(lang, 'footer.galileo')}
+          title={t(lang, 'footer.galileo')}
+        >
+          <img
+            src="/powered-by-project-galileo.png"
+            alt="Powered by Cloudflare Project Galileo"
+            width="2172"
+            height="736"
+            loading="lazy"
+            decoding="async"
+          />
+        </a>
+        <span class="partner-pill">Powered by GoWeather AI</span>
+      </div>
     </div>
     <nav class="links" aria-label={t(lang, 'footer.contact')}>
       <ul role="list">
@@ -229,17 +232,38 @@ const researchDisplay = lang === 'vi' ? 'agricultureatlas.org/vi/research' : 'ag
   .about { display: grid; gap: 10px; max-width: 520px; }
   .tagline { font-family: var(--display); font-size: var(--fs-m); font-weight: 600; font-stretch: 90%; color: var(--text); }
   .sdg { font-size: 14px; color: var(--emerald); }
+  .footer-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    margin-top: 6px;
+  }
   .galileo-badge {
     display: inline-flex;
     align-items: center;
     justify-self: start;
-    margin-top: 6px;
     padding: 6px 14px;
     background: rgb(248 250 252 / 0.96);
     border: 1px solid rgb(255 255 255 / 0.22);
     border-radius: 10px;
     box-shadow: 0 2px 10px rgb(0 0 0 / 0.28);
     transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+  .partner-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--night-2);
+    color: var(--text-2);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
   }
   .galileo-badge:hover {
     transform: translateY(-1px);

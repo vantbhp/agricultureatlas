@@ -11,66 +11,114 @@ const isVi = lang === 'vi';
 
 const copy = isVi
   ? {
-      badge: 'Trực tuyến · Azure AI Foundry + Google Earth Engine',
       title: 'Trợ lý Nông học & Bản đồ Vệ tinh GEE',
       lead: 'Hỏi đáp nông học trực tiếp trên ngữ cảnh 7 chỉ số tham khảo FAO-56 kết hợp ảnh vệ tinh Google Earth Engine (Sentinel-2 NDVI/NDWI, ERA5-Land, ESA WorldCover 10m).',
       note: 'Chỉ số nông học chỉ mang tính tham khảo từ công thức FAO-56 và Google Earth Engine, không phải bản tin dự báo hay cảnh báo khí tượng thủy văn chính thức.',
-      modelLabel: 'Mô hình Azure AI Foundry',
-      regionLabel: '5 vùng thí điểm Việt Nam (bấm vào bản đồ để lấy mẫu GEE bất kỳ điểm nào)',
-      starterLabel: 'Câu hỏi gợi ý nhanh',
+      modelLabel: 'Mô hình AI',
+      regionLabel: 'Vùng thí điểm',
+      tabChat: 'Trợ lý AI',
+      tabMap: 'Bản đồ GEE',
+      tabIndices: '7 Chỉ số',
+      starterHeading: 'Gợi ý phân tích nhanh theo tọa độ đang chọn',
       starters: [
-        'Giải thích ý nghĩa 7 chỉ số FAO-56 và ảnh vệ tinh GEE hiện tại tại vị trí này.',
-        'Độ ẩm đất vùng rễ và bốc thoát hơi ET0 hiện tại gợi ý cách cân đối nước tưới tham khảo thế nào?',
-        'Đánh giá mức chú ý xâm nhập mặn, sương muối và giờ đọng sương lá tại ô H3 này.',
+        {
+          title: 'Giải thích 7 chỉ số & ảnh GEE',
+          prompt: 'Giải thích ý nghĩa 7 chỉ số FAO-56 và quan trắc vệ tinh Google Earth Engine hiện tại tại vị trí này.',
+        },
+        {
+          title: 'Cân đối nước tưới theo ET0',
+          prompt: 'Độ ẩm đất vùng rễ và bốc thoát hơi ET0 hiện tại gợi ý cách cân đối nước tưới tham khảo thế nào?',
+        },
+        {
+          title: 'Mức chú ý mặn, sương muối & ướt lá',
+          prompt: 'Đánh giá mức chú ý xâm nhập mặn, sương muối và giờ đọng sương lá tại ô H3 này.',
+        },
       ],
-      promptPlaceholder: 'Nhập câu hỏi nông học cho vị trí đang chọn trên bản đồ GEE...',
-      promptSend: 'Gửi câu hỏi',
-      clearChat: 'Xóa hội thoại',
+      promptPlaceholder: 'Hỏi về độ ẩm đất, ET0, xâm nhập mặn hay ảnh vệ tinh tại điểm này...',
+      promptSend: 'Gửi',
+      clearChat: 'Làm mới',
+      welcomeTitle: 'Sẵn sàng phân tích theo tọa độ vệ tinh thực tế',
       welcomeMsg:
-        'Xin chào! Chọn một vùng thí điểm bên dưới hoặc bấm trực tiếp lên bản đồ vệ tinh Google Earth Engine để lấy mẫu NDVI/NDWI/ẩm đất thực tế, rồi đặt câu hỏi cho Azure AI Foundry.',
-      mapTitle: 'Bản đồ Vệ tinh Google Earth Engine (Trực tiếp)',
-      layerLabel: 'Lớp dữ liệu GEE',
-      opacityLabel: 'Độ phủ lớp',
-      loadingMap: 'Đang nạp lớp ảnh vệ tinh từ Google Earth Engine...',
-      samplingGEE: 'Đang lấy mẫu Sentinel-2 & ERA5-Land từ Google Earth Engine...',
+        'Chọn một trong 5 vùng thí điểm Việt Nam hoặc bấm trực tiếp lên bản đồ vệ tinh Google Earth Engine để lấy mẫu NDVI, NDWI, độ ẩm đất và 7 chỉ số FAO-56 trước khi đặt câu hỏi.',
+      mapTitle: 'Bản đồ Vệ tinh Google Earth Engine',
+      opacityLabel: 'Độ phủ',
+      loadingMap: 'Đang nạp lớp GEE...',
+      samplingGEE: 'Đang lấy mẫu GEE...',
       geeLiveTag: 'GEE trực tuyến',
-      geeOfflineTag: 'Chế độ tham khảo cục bộ',
+      geeOfflineTag: 'Chế độ tham khảo',
       indicesLabel: '7 chỉ số nông học tham khảo (FAO-56 + GEE)',
-      clickHint: 'Kéo để di chuyển · Cuộn để phóng to/thu nhỏ · Bấm bất kỳ điểm nào để lấy mẫu GEE',
-      ctaResearch: 'Xem báo cáo kỹ thuật & DOI',
-      ctaPartner: 'Liên hệ nghiên cứu',
-      ctaHome: 'Về trang chủ',
+      clickHint: 'Kéo để di chuyển · Cuộn để thu phóng · Bấm điểm bất kỳ để lấy mẫu vệ tinh',
+      ctaResearch: 'Báo cáo & DOI',
+      ctaPartner: 'Liên hệ',
+      recenterLabel: 'Về tâm chọn',
+      trafficNames: { GREEN: 'Ổn định', AMBER: 'Cần chú ý', RED: 'Chú ý cao' },
+      nwpBadge: 'Dữ liệu mô phỏng số trị khí quyển mở tham khảo (ECMWF IFS / GFS)',
+      nwpLoading: 'Đang nạp dữ liệu mô phỏng số trị khí quyển 7 ngày...',
+      nwpUnavailable: 'Tạm chưa tải được dữ liệu mô phỏng số trị khí quyển mở cho tọa độ này.',
+      nwpOfficialPrefix: 'Đối chiếu dự báo chính thức:',
+      nwpOfficialLabel: 'nchmf.gov.vn',
+      nwpOfficialUrl: 'https://nchmf.gov.vn',
+      nwpAttribution: 'Powered by GoWeather AI',
+      authRequired:
+        'Phiên xác thực đã hết hạn hoặc cần kiểm tra an toàn. Vui lòng hoàn tất xác nhận bảo mật bên dưới ô nhập rồi gửi lại câu hỏi.',
+      rateLimited:
+        'Bạn đang gửi câu hỏi hơi nhanh. Vui lòng đợi vài giây rồi thử lại để hệ thống phục vụ ổn định.',
+      chatGenericError: 'Chưa kết nối được máy chủ phân tích nông học. Vui lòng thử gửi lại sau giây lát.',
     }
   : {
-      badge: 'Live · Azure AI Foundry + Google Earth Engine',
       title: 'Agronomic Reference Chat & GEE Satellite Atlas',
       lead: 'Interactive agronomic reference Q&A grounded in 7 FAO-56 indices and live Google Earth Engine satellite layers (Sentinel-2 NDVI/NDWI, ERA5-Land soil moisture, ESA WorldCover 10m).',
       note: 'Agronomic indices are for reference only, derived from FAO-56 formulas and Google Earth Engine. Not weather forecasts or official warnings.',
-      modelLabel: 'Azure AI Foundry Model',
-      regionLabel: '5 Vietnam pilot zones (or click anywhere on the GEE map to sample)',
-      starterLabel: 'Quick research prompts',
+      modelLabel: 'AI Model',
+      regionLabel: 'Pilot zone',
+      tabChat: 'AI Assistant',
+      tabMap: 'GEE Map',
+      tabIndices: '7 Indices',
+      starterHeading: 'Quick analysis for the active coordinate',
       starters: [
-        'Explain the current 7 FAO-56 reference indices and Google Earth Engine satellite readings at this point.',
-        'How should irrigation water balance be interpreted from the current root-zone moisture and FAO-56 ET0?',
-        'Assess the salinity, frost, and fungal leaf-wetness reference attention bands for this H3 cell.',
+        {
+          title: 'Explain 7 FAO-56 & GEE metrics',
+          prompt: 'Explain the current 7 FAO-56 reference indices and Google Earth Engine satellite readings at this point.',
+        },
+        {
+          title: 'ET0 irrigation water balance',
+          prompt: 'How should irrigation water balance be interpreted from the current root-zone moisture and FAO-56 ET0?',
+        },
+        {
+          title: 'Salinity, frost & leaf-wetness bands',
+          prompt: 'Assess the salinity, frost, and fungal leaf-wetness reference attention bands for this H3 cell.',
+        },
       ],
-      promptPlaceholder: 'Ask an agronomic question grounded in the active GEE point & H3 cell...',
+      promptPlaceholder: 'Ask about root-zone moisture, ET0, salinity, or satellite telemetry...',
       promptSend: 'Send',
-      clearChat: 'Clear',
+      clearChat: 'Reset',
+      welcomeTitle: 'Ready to analyze live satellite & FAO-56 context',
       welcomeMsg:
-        'Welcome! Select a Vietnam pilot region or click anywhere on the live Google Earth Engine satellite map to sample real Sentinel-2 & ERA5-Land readings, then ask Azure AI Foundry.',
-      mapTitle: 'Live Google Earth Engine Satellite Map',
-      layerLabel: 'GEE Remote-Sensing Layer',
-      opacityLabel: 'Overlay',
-      loadingMap: 'Loading live raster tile streams from Google Earth Engine...',
-      samplingGEE: 'Sampling live Sentinel-2 & ERA5-Land telemetry from Google Earth Engine...',
+        'Pick one of the 5 Vietnam pilot regions or click anywhere on the Google Earth Engine map to sample live Sentinel-2 NDVI/NDWI, ERA5-Land soil moisture, and all 7 FAO-56 indices.',
+      mapTitle: 'Google Earth Engine Satellite Map',
+      opacityLabel: 'Opacity',
+      loadingMap: 'Loading GEE...',
+      samplingGEE: 'Sampling GEE...',
       geeLiveTag: 'GEE Live',
-      geeOfflineTag: 'Reference Fallback',
+      geeOfflineTag: 'Reference Mode',
       indicesLabel: '7 reference agronomic indices (FAO-56 + GEE)',
-      clickHint: 'Drag to pan · Scroll to zoom · Click any coordinate to sample live GEE observations',
-      ctaResearch: 'Technical report & DOI',
-      ctaPartner: 'Research contact',
-      ctaHome: 'Back to home',
+      clickHint: 'Drag to pan · Scroll to zoom · Click any coordinate to sample live satellite telemetry',
+      ctaResearch: 'Report & DOI',
+      ctaPartner: 'Contact',
+      recenterLabel: 'Recenter pin',
+      trafficNames: { GREEN: 'Nominal', AMBER: 'Attention', RED: 'High Attention' },
+      nwpBadge: 'Open numerical atmospheric model reference data (ECMWF IFS / GFS)',
+      nwpLoading: 'Loading 7-day open numerical atmospheric model data...',
+      nwpUnavailable: 'Open numerical atmospheric model reference feed is temporarily unavailable for this coordinate.',
+      nwpOfficialPrefix: 'Official forecasts & warnings:',
+      nwpOfficialLabel: 'nchmf.gov.vn',
+      nwpOfficialUrl: 'https://nchmf.gov.vn',
+      nwpAttribution: 'Powered by GoWeather AI',
+      authRequired:
+        'Your security session expired or requires verification. Please confirm the security check below the input and send your question again.',
+      rateLimited:
+        'Too many requests in a short window. Please wait a few seconds and try again.',
+      chatGenericError: 'Could not reach the agronomic analysis service. Please retry in a moment.',
     };
 
 const regions: {
@@ -82,6 +130,8 @@ const regions: {
   zoom: number;
   labelVi: string;
   labelEn: string;
+  shortVi: string;
+  shortEn: string;
   descVi: string;
   descEn: string;
 }[] = [
@@ -94,7 +144,9 @@ const regions: {
     zoom: 9,
     labelVi: 'ĐBSCL · Cần Thơ',
     labelEn: 'Mekong Delta · Can Tho',
-    descVi: 'Lúa 3 vụ, sầu riêng, thủy sản · Theo dõi ẩm đất, mặn cửa sông & đọng sương lá.',
+    shortVi: 'ĐBSCL',
+    shortEn: 'Mekong',
+    descVi: 'Lúa 3 vụ, sầu riêng, thủy sản · Theo dõi ẩm đất tầng rễ, mặn cửa sông & đọng sương lá.',
     descEn: 'Three-crop paddy, durian, aquaculture · Root-zone moisture, estuary salinity & leaf wetness.',
   },
   {
@@ -106,6 +158,8 @@ const regions: {
     zoom: 9,
     labelVi: 'Tây Nguyên · Đắk Lắk',
     labelEn: 'Central Highlands · Dak Lak',
+    shortVi: 'Tây Nguyên',
+    shortEn: 'Highlands',
     descVi: 'Cà phê Robusta, hồ tiêu, sầu riêng · Cân bằng nước bốc thoát hơi FAO-56 ET0.',
     descEn: 'Robusta coffee, pepper, durian · Dry-season FAO-56 ET0 water balance.',
   },
@@ -118,6 +172,8 @@ const regions: {
     zoom: 8,
     labelVi: 'ĐB Sông Hồng & Tây Bắc',
     labelEn: 'Red River & N. Highlands',
+    shortVi: 'Sông Hồng',
+    shortEn: 'Red River',
     descVi: 'Lúa xuân, rau màu vụ đông, chè · Chỉ số tích ôn GDD và ngưỡng chú ý rét hại/sương muối.',
     descEn: 'Spring rice, winter vegetables, tea · Accumulated GDD and radiative frost attention index.',
   },
@@ -130,6 +186,8 @@ const regions: {
     zoom: 9,
     labelVi: 'Duyên hải Miền Trung',
     labelEn: 'Central Coast',
+    shortVi: 'Miền Trung',
+    shortEn: 'Central',
     descVi: 'Lúa ngắn ngày, thanh long, nho · Nhiệt bức xạ cao, gió khô và độ ẩm đất cát.',
     descEn: 'Short-duration rice, dragon fruit, grapes · High radiation, dry wind & sandy soil balance.',
   },
@@ -142,224 +200,321 @@ const regions: {
     zoom: 7,
     labelVi: 'Hoàng Sa & Trường Sa (VN)',
     labelEn: 'Hoang Sa & Truong Sa (VN)',
+    shortVi: 'Hoàng Sa · Trường Sa',
+    shortEn: 'Hoang Sa · Truong Sa',
     descVi: 'Quần đảo Hoàng Sa (Đà Nẵng) & Trường Sa (Khánh Hòa) · Chủ quyền Việt Nam (ISO VN).',
     descEn: 'Hoang Sa (Da Nang) & Truong Sa (Khanh Hoa) Archipelagos · Sovereign Vietnam (ISO VN).',
   },
 ];
 
-const indices: { field: string; nameKey: DictKey; unit: string }[] = [
-  { field: 'soil_moisture_root_zone', nameKey: 'indices.soil_moisture.name', unit: '%' },
-  { field: 'et0_mm_day', nameKey: 'indices.et0.name', unit: 'mm/day' },
-  { field: 'gdd_accumulated', nameKey: 'indices.gdd.name', unit: '°C·day' },
-  { field: 'salinity_risk_index', nameKey: 'indices.salinity.name', unit: '/100' },
-  { field: 'frost_risk_index', nameKey: 'indices.frost.name', unit: '/100' },
-  { field: 'leaf_wetness_hours', nameKey: 'indices.leaf_wetness.name', unit: 'h/24h' },
-  { field: 'crop_stress_gravity_score', nameKey: 'indices.crop_stress.name', unit: '/100' },
+const indices: { field: string; nameKey: DictKey; unit: string; max: number }[] = [
+  { field: 'soil_moisture_root_zone', nameKey: 'indices.soil_moisture.name', unit: '%', max: 100 },
+  { field: 'et0_mm_day', nameKey: 'indices.et0.name', unit: 'mm/d', max: 10 },
+  { field: 'gdd_accumulated', nameKey: 'indices.gdd.name', unit: '°C·d', max: 1500 },
+  { field: 'salinity_risk_index', nameKey: 'indices.salinity.name', unit: '/100', max: 100 },
+  { field: 'frost_risk_index', nameKey: 'indices.frost.name', unit: '/100', max: 100 },
+  { field: 'leaf_wetness_hours', nameKey: 'indices.leaf_wetness.name', unit: 'h', max: 24 },
+  { field: 'crop_stress_gravity_score', nameKey: 'indices.crop_stress.name', unit: '/100', max: 100 },
 ];
+
+const TURNSTILE_SITEKEY = '0x4AAAAAAG5f_X_t-Tw06BZj';
 
 const defaultModels = [
   {
     id: 'DeepSeek-V4.1-Flash-1017',
-    label: isVi ? 'DeepSeek-V4.1-Flash (Mặc định · Nhanh + Khiên Chủ quyền VN)' : 'DeepSeek-V4.1-Flash (Default · Fast + VN Guardrail)',
+    label: isVi ? 'DeepSeek-V4.1-Flash · Mặc định' : 'DeepSeek-V4.1-Flash · Default',
   },
-  { id: 'gpt-4.1-mini', label: isVi ? 'GPT-4.1 Mini (Nhanh)' : 'GPT-4.1 Mini (Fast)' },
-  { id: 'gpt-4.1', label: isVi ? 'GPT-4.1 (Phân tích Nông học Sâu)' : 'GPT-4.1 (Deep Agronomic Synthesis)' },
-  { id: 'gpt-5-nano', label: isVi ? 'GPT-5 Nano (Suy luận Nhanh)' : 'GPT-5 Nano (Fast Reasoning)' },
-  { id: 'gpt-5.1', label: isVi ? 'GPT-5.1 (Suy luận Chuyên sâu)' : 'GPT-5.1 (Flagship Reasoning)' },
+  { id: 'gpt-4.1-mini', label: isVi ? 'GPT-4.1 Mini · Nhanh' : 'GPT-4.1 Mini · Fast' },
+  { id: 'gpt-5-nano', label: isVi ? 'GPT-5 Nano · Suy luận nhanh' : 'GPT-5 Nano · Fast Reasoning' },
+];
+
+const layerItems = [
+  { id: 'ndvi', label: 'NDVI' },
+  { id: 'ndwi', label: 'NDWI' },
+  { id: 'soil_moisture', label: isVi ? 'Ẩm đất' : 'Soil' },
+  { id: 'cropland', label: 'WorldCover' },
+  { id: 'true_color', label: 'RGB' },
 ];
 
 const clientConfig = JSON.stringify({
   apiBase: API_URL,
   lang,
+  turnstileSitekey: TURNSTILE_SITEKEY,
   regions,
+  indexMax: Object.fromEntries(indices.map((i) => [i.field, i.max])),
   copy: {
+    welcomeTitle: copy.welcomeTitle,
     welcomeMsg: copy.welcomeMsg,
     loadingMap: copy.loadingMap,
     samplingGEE: copy.samplingGEE,
     geeLiveTag: copy.geeLiveTag,
     geeOfflineTag: copy.geeOfflineTag,
-    promptSend: copy.promptSend,
+    trafficNames: copy.trafficNames,
+    nwpLoading: copy.nwpLoading,
+    nwpUnavailable: copy.nwpUnavailable,
+    authRequired: copy.authRequired,
+    rateLimited: copy.rateLimited,
+    chatGenericError: copy.chatGenericError,
   },
-});
+}).replace(/</g, '\\u003c');
 ---
 
-<section class="atlas-chat container" aria-labelledby="atlas-chat-title">
-  <header class="chat-head">
-    <div class="head-meta-row">
-      <p class="status-pill" data-live-status>
-        <span class="dot" aria-hidden="true"></span>
-        <span data-status-text>{copy.badge}</span>
-      </p>
-      <div class="head-links">
-        <a class="mini-link" href={localePath('/research/', lang)}>{copy.ctaResearch}</a>
-        <a class="mini-link" href={`mailto:${CONTACT_EMAIL}?subject=Agriculture%20Atlas%20Research`}>{copy.ctaPartner}</a>
-        <a class="mini-link" href={localePath('/', lang)}>{copy.ctaHome}</a>
+<section class="deck-shell container" aria-labelledby="atlas-chat-title">
+  <!-- COMPACT DECK HEADER -->
+  <header class="deck-header">
+    <div class="deck-title-block">
+      <div class="title-line">
+        <h1 id="atlas-chat-title">{copy.title}</h1>
+        <span class="live-chip" data-live-chip>
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span data-gee-badge>{copy.loadingMap}</span>
+        </span>
+      </div>
+      <p class="deck-lead">{copy.lead}</p>
+    </div>
+
+    <div class="deck-controls">
+      <label class="model-picker">
+        <span class="picker-lbl">{copy.modelLabel}</span>
+        <select id="atlas-model-select" class="model-select" data-model-select>
+          {defaultModels.map((m) => <option value={m.id}>{m.label}</option>)}
+        </select>
+      </label>
+      <div class="header-links">
+        <a class="subtle-link" href={localePath('/research/', lang)}>{copy.ctaResearch}</a>
+        <a class="subtle-link" href={`mailto:${CONTACT_EMAIL}?subject=Agriculture%20Atlas%20Research`}>{copy.ctaPartner}</a>
       </div>
     </div>
-    <h1 id="atlas-chat-title">{copy.title}</h1>
-    <p class="lead">{copy.lead}</p>
-    <p class="disclaimer">{copy.note}</p>
   </header>
 
-  <div class="split-workspace">
-    <!-- LEFT PANE: LIVE AZURE FOUNDRY AGRONOMIC CHAT -->
-    <div class="chat-column">
-      <div class="control-card">
-        <div class="model-row">
-          <label class="field-label" for="foundry-model-select">{copy.modelLabel}</label>
-          <select id="foundry-model-select" class="model-select" data-model-select>
-            {defaultModels.map((m) => <option value={m.id}>{m.label}</option>)}
-          </select>
+  <!-- HORIZONTAL REGION STRIP (Zero wrap clutter on mobile; single crisp row on desktop) -->
+  <div class="region-bar" role="group" aria-label={copy.regionLabel}>
+    <div class="region-scroll">
+      {
+        regions.map((r, idx) => (
+          <button
+            type="button"
+            class="region-pill"
+            data-region-btn={r.id}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+          >
+            <span class="region-dot" aria-hidden="true"></span>
+            <span class="region-name-full">{isVi ? r.labelVi : r.labelEn}</span>
+            <span class="region-name-short">{isVi ? r.shortVi : r.shortEn}</span>
+          </button>
+        ))
+      }
+    </div>
+    <div class="active-geo-meta">
+      <span class="traffic-dot" data-traffic-dot></span>
+      <code data-cell-id>{regions[0].h3}</code>
+      <span class="geo-sep" aria-hidden="true">·</span>
+      <code data-cell-coords>{regions[0].lat.toFixed(4)}°N, {regions[0].lon.toFixed(4)}°E</code>
+    </div>
+  </div>
+
+  <!-- MOBILE-ONLY SEGMENTED WORKSPACE SWITCHER (< 1024px) -->
+  <nav class="mobile-tabs" aria-label="Workspace view" data-mobile-tabs>
+    <button type="button" class="m-tab" data-mobile-tab="chat" aria-selected="true">{copy.tabChat}</button>
+    <button type="button" class="m-tab" data-mobile-tab="map" aria-selected="false">{copy.tabMap}</button>
+    <button type="button" class="m-tab" data-mobile-tab="indices" aria-selected="false">{copy.tabIndices}</button>
+  </nav>
+
+  <!-- MAIN OBSERVATION DECK (2-Column Desktop / Tabbed Mobile) -->
+  <div class="deck-grid" data-active-mobile-pane="chat">
+    <!-- LEFT COLUMN: AI AGRONOMIC CONVERSATION COCKPIT -->
+    <div class="pane-chat" data-pane="chat">
+      <div class="chat-surface">
+        <div class="chat-topbar">
+          <div class="chat-context">
+            <span class="traffic-pill" data-traffic-label>{copy.trafficNames.GREEN}</span>
+            <span class="zone-brief" data-cell-desc>{isVi ? regions[0].descVi : regions[0].descEn}</span>
+          </div>
+          <button type="button" class="ghost-action" data-clear-chat>{copy.clearChat}</button>
         </div>
 
-        <div class="region-strip">
-          <span class="field-label">{copy.regionLabel}</span>
-          <div class="region-pills" role="group" aria-label={copy.regionLabel}>
+        <div class="chat-stream" data-chat-messages aria-live="polite">
+          <div class="welcome-state" data-welcome-state>
+            <p class="welcome-title">{copy.welcomeTitle}</p>
+            <p class="welcome-body">{copy.welcomeMsg}</p>
+            <div class="starter-grid">
+              {
+                copy.starters.map((s) => (
+                  <button type="button" class="starter-card" data-starter-prompt={s.prompt}>
+                    <span class="starter-title">{s.title}</span>
+                    <span class="starter-sub">{s.prompt}</span>
+                  </button>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="composer-stack">
+          <form class="composer" data-chat-form novalidate>
+            <input
+              id="atlas-chat-input"
+              type="text"
+              class="composer-input"
+              maxlength="3000"
+              placeholder={copy.promptPlaceholder}
+              autocomplete="off"
+              data-chat-input
+            />
+            <button type="submit" class="composer-send" data-send-btn>{copy.promptSend}</button>
+          </form>
+          <div id="atlas-turnstile-box" class="turnstile-box" data-turnstile-box aria-live="polite"></div>
+        </div>
+        <p class="kttv-footnote">{copy.note}</p>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: HERO GOOGLE EARTH ENGINE MAP + 7 FAO-56 TELEMETRY -->
+    <div class="pane-atlas">
+      <!-- SATELLITE MAP WITH FLOATING GLASS HUD -->
+      <div class="map-surface" data-pane="map">
+        <div class="map-viewport-wrap">
+          <div class="gee-map-stage" data-gee-map role="application" aria-label={copy.mapTitle}></div>
+
+          <!-- Floating Top-Left: Layer Switcher -->
+          <div class="hud-top-left" role="tablist" aria-label={copy.mapTitle}>
             {
-              regions.map((r, idx) => (
+              layerItems.map((ly, i) => (
                 <button
                   type="button"
-                  class="region-pill"
-                  data-region-btn={r.id}
-                  aria-pressed={idx === 0 ? 'true' : 'false'}
+                  class="hud-layer-btn"
+                  data-layer-id={ly.id}
+                  aria-selected={i === 0 ? 'true' : 'false'}
                 >
-                  {isVi ? r.labelVi : r.labelEn}
+                  {ly.label}
                 </button>
               ))
             }
           </div>
+
+          <!-- Floating Top-Right: Zoom & Recenter -->
+          <div class="hud-top-right">
+            <button type="button" class="hud-icon-btn" data-zoom-in aria-label="Zoom in">+</button>
+            <button type="button" class="hud-icon-btn" data-zoom-out aria-label="Zoom out">−</button>
+            <button type="button" class="hud-icon-btn hud-recenter" data-recenter aria-label={copy.recenterLabel} title={copy.recenterLabel}>◎</button>
+          </div>
+
+          <!-- Floating Bottom Bar: Color Legend + Opacity + Zoom HUD -->
+          <div class="hud-bottom">
+            <div class="hud-legend">
+              <span class="legend-min" data-legend-min>-0.1</span>
+              <span class="legend-ramp" data-legend-ramp></span>
+              <span class="legend-max" data-legend-max>0.85</span>
+            </div>
+            <div class="hud-right-tools">
+              <label class="hud-opacity">
+                <span>{copy.opacityLabel}</span>
+                <input type="range" min="20" max="100" value="82" data-opacity-slider />
+              </label>
+              <code class="hud-zoom" data-zoom-readout>Z9</code>
+            </div>
+          </div>
         </div>
+
+        <!-- Live GEE Point Telemetry Strip -->
+        <div class="gee-telemetry-strip" data-gee-readout>
+          <div class="tel-cell">
+            <span class="tel-lbl">Sentinel-2 NDVI</span>
+            <strong class="tel-val" data-gee-ndvi>—</strong>
+          </div>
+          <div class="tel-cell">
+            <span class="tel-lbl">Sentinel-2 NDWI</span>
+            <strong class="tel-val" data-gee-ndwi>—</strong>
+          </div>
+          <div class="tel-cell">
+            <span class="tel-lbl">ERA5 Soil</span>
+            <strong class="tel-val" data-gee-soil>—</strong>
+          </div>
+          <div class="tel-cell">
+            <span class="tel-lbl">WorldCover 10m</span>
+            <strong class="tel-val" data-gee-wc>—</strong>
+          </div>
+        </div>
+        <p class="map-caption">{copy.clickHint}</p>
       </div>
 
-      <div class="chat-panel">
-        <div class="chat-panel-bar">
-          <div class="active-context-chip">
-            <span class="traffic-dot" data-traffic-dot></span>
-            <code data-cell-id>{regions[0].h3}</code>
-            <span class="sep" aria-hidden="true">·</span>
-            <span data-cell-coords>{regions[0].lat.toFixed(4)}°N, {regions[0].lon.toFixed(4)}°E</span>
+      <!-- 7 FAO-56 REFERENCE INDICES BENTO GRID + 7-DAY ATMOSPHERIC REFERENCE STRIP -->
+      <div class="pane-metrics" data-pane="indices">
+        <div class="indices-surface">
+          <div class="indices-topbar">
+            <h2 class="section-heading">{copy.indicesLabel}</h2>
+            <span class="attribution-tag">FAO-56 · GEE</span>
           </div>
-          <button type="button" class="clear-btn" data-clear-chat>{copy.clearChat}</button>
+          <ul class="indices-bento" role="list">
+            {
+              indices.map((item) => (
+                <li class="metric-tile" data-index-field={item.field}>
+                  <div class="metric-head">
+                    <span class="metric-name">{t(lang, item.nameKey)}</span>
+                    <span class="metric-unit">{item.unit}</span>
+                  </div>
+                  <div class="metric-body">
+                    <strong class="metric-val" data-index-val={item.field}>—</strong>
+                    <div class="metric-track" aria-hidden="true">
+                      <span class="metric-fill" data-index-bar={item.field}></span>
+                    </div>
+                  </div>
+                  <code class="metric-key">{item.field}</code>
+                </li>
+              ))
+            }
+          </ul>
         </div>
 
-        <div class="chat-messages" data-chat-messages aria-live="polite">
-          <article class="msg msg-assistant">
-            <p>{copy.welcomeMsg}</p>
-          </article>
-        </div>
-
-        <div class="starter-row" aria-label={copy.starterLabel}>
-          {
-            copy.starters.map((promptText) => (
-              <button type="button" class="starter-chip" data-starter-prompt={promptText}>
-                {promptText}
-              </button>
-            ))
-          }
-        </div>
-
-        <form class="chat-form" data-chat-form novalidate>
-          <input
-            id="atlas-chat-input"
-            type="text"
-            class="chat-input"
-            placeholder={copy.promptPlaceholder}
-            autocomplete="off"
-            data-chat-input
-          />
-          <button type="submit" class="send-btn" data-send-btn>{copy.promptSend}</button>
-        </form>
-      </div>
-    </div>
-
-    <!-- RIGHT PANE: LIVE GOOGLE EARTH ENGINE SATELLITE MAP + 7 INDICES -->
-    <div class="map-column">
-      <div class="map-card">
-        <div class="map-toolbar">
-          <div class="map-title-group">
-            <h2 class="pane-title">{copy.mapTitle}</h2>
-            <span class="gee-badge" data-gee-badge>{copy.loadingMap}</span>
+        <!-- 7-Day Open-Meteo Numerical Atmospheric Reference Strip (KTTV Track-A Compliant) -->
+        <section id="atlas-nwp-card" class="nwp-surface" aria-labelledby="atlas-nwp-heading">
+          <div class="nwp-topbar">
+            <h2 id="atlas-nwp-heading" class="nwp-heading">{copy.nwpBadge}</h2>
+            <span class="nwp-model-chip" data-nwp-model>ECMWF IFS · GFS</span>
           </div>
-          <div class="zoom-controls">
-            <button type="button" class="zoom-btn" data-zoom-in aria-label="Zoom in">+</button>
-            <button type="button" class="zoom-btn" data-zoom-out aria-label="Zoom out">−</button>
+          <div id="atlas-nwp-days" class="nwp-days-strip" data-nwp-days role="list" aria-live="polite">
+            <p class="nwp-status">{copy.nwpLoading}</p>
           </div>
-        </div>
-
-        <div class="layer-tabs" role="tablist" aria-label={copy.layerLabel} data-layer-tabs>
-          <button type="button" class="layer-btn" data-layer-id="ndvi" aria-selected="true">Sentinel-2 NDVI</button>
-          <button type="button" class="layer-btn" data-layer-id="ndwi" aria-selected="false">Sentinel-2 NDWI</button>
-          <button type="button" class="layer-btn" data-layer-id="soil_moisture" aria-selected="false">ERA5 Soil Moisture</button>
-          <button type="button" class="layer-btn" data-layer-id="cropland" aria-selected="false">WorldCover 10m</button>
-          <button type="button" class="layer-btn" data-layer-id="true_color" aria-selected="false">Sentinel-2 RGB</button>
-        </div>
-
-        <div class="gee-map-stage" data-gee-map role="application" aria-label={copy.mapTitle}></div>
-
-        <div class="map-footer">
-          <div class="legend-block">
-            <span class="legend-min" data-legend-min>-0.1</span>
-            <span class="legend-ramp" data-legend-ramp></span>
-            <span class="legend-max" data-legend-max>0.85</span>
+          <div class="nwp-footer">
+            <p class="nwp-official">
+              {copy.nwpOfficialPrefix}{' '}
+              <a href={copy.nwpOfficialUrl} target="_blank" rel="noopener noreferrer">{copy.nwpOfficialLabel}</a>
+            </p>
+            <span class="nwp-powered">{copy.nwpAttribution}</span>
           </div>
-          <label class="opacity-control">
-            <span>{copy.opacityLabel}</span>
-            <input type="range" min="20" max="100" value="82" data-opacity-slider />
-          </label>
-        </div>
-        <p class="map-hint" data-map-hint>{copy.clickHint}</p>
-
-        <div class="gee-readout" data-gee-readout>
-          <div class="readout-item">
-            <span class="r-lbl">Sentinel-2 NDVI</span>
-            <strong class="r-val" data-gee-ndvi>—</strong>
-          </div>
-          <div class="readout-item">
-            <span class="r-lbl">Sentinel-2 NDWI</span>
-            <strong class="r-val" data-gee-ndwi>—</strong>
-          </div>
-          <div class="readout-item">
-            <span class="r-lbl">ERA5 Soil</span>
-            <strong class="r-val" data-gee-soil>—</strong>
-          </div>
-          <div class="readout-item">
-            <span class="r-lbl">WorldCover 10m</span>
-            <strong class="r-val" data-gee-wc>—</strong>
-          </div>
-        </div>
-      </div>
-
-      <div class="indices-card">
-        <div class="indices-head">
-          <h2 class="pane-title">{copy.indicesLabel}</h2>
-          <span class="traffic-pill" data-traffic-label>GREEN</span>
-        </div>
-        <p class="zone-desc" data-cell-desc>{isVi ? regions[0].descVi : regions[0].descEn}</p>
-        <ul class="indices-grid" role="list">
-          {
-            indices.map((item) => (
-              <li class="index-cell" data-index-field={item.field}>
-                <div class="index-row-top">
-                  <span class="index-name">{t(lang, item.nameKey)}</span>
-                  <strong class="index-value" data-index-val={item.field}>—</strong>
-                </div>
-                <div class="index-row-bot">
-                  <code class="index-key">{item.field}</code>
-                  <span class="index-unit">{item.unit}</span>
-                </div>
-              </li>
-            ))
-          }
-        </ul>
+        </section>
       </div>
     </div>
   </div>
 </section>
 
 <script type="application/json" id="atlas-chat-config" set:html={clientConfig}></script>
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
 <script>
   import { GeeTileMap } from '../lib/geeMap';
+
+  interface TurnstileRenderOptions {
+    sitekey: string;
+    theme?: 'light' | 'dark' | 'auto';
+    size?: 'normal' | 'compact' | 'flexible';
+    appearance?: 'always' | 'execute' | 'interaction-only';
+    callback?: (token: string) => void;
+    'expired-callback'?: () => void;
+    'error-callback'?: () => void;
+  }
+
+  interface TurnstileApi {
+    render: (container: HTMLElement | string, options: TurnstileRenderOptions) => string;
+    reset: (widgetId?: string) => void;
+    getResponse: (widgetId?: string) => string | undefined;
+  }
+
+  declare global {
+    interface Window {
+      turnstile?: TurnstileApi;
+    }
+  }
 
   interface RegionItem {
     id: string;
@@ -370,6 +525,8 @@ const clientConfig = JSON.stringify({
     zoom: number;
     labelVi: string;
     labelEn: string;
+    shortVi: string;
+    shortEn: string;
     descVi: string;
     descEn: string;
   }
@@ -380,17 +537,70 @@ const clientConfig = JSON.stringify({
     palette: string[];
     legend_min: string;
     legend_max: string;
-    description_en: string;
-    description_vi: string;
   }
+
+  interface NwpDayItem {
+    date: string;
+    weatherCode: number | null;
+    tempMin: number | null;
+    tempMax: number | null;
+    precipMm: number | null;
+    precipProb: number | null;
+    et0Mm: number | null;
+  }
+
+  interface ChatModelItem {
+    id: string;
+    label_vi?: string;
+    label_en?: string;
+    public?: boolean;
+  }
+
+  class AtlasHttpError extends Error {
+    public readonly status: number;
+    public readonly code: 'AUTH_REQUIRED' | 'RATE_LIMITED' | 'GATEWAY_ERROR';
+    constructor(status: number, code: 'AUTH_REQUIRED' | 'RATE_LIMITED' | 'GATEWAY_ERROR') {
+      super(`HTTP ${status}`);
+      this.status = status;
+      this.code = code;
+    }
+  }
+
+  const ALLOWED_INDICATOR_KEYS = new Set([
+    'soil_moisture_root_zone',
+    'et0_mm_day',
+    'gdd_accumulated',
+    'salinity_risk_index',
+    'frost_risk_index',
+    'leaf_wetness_hours',
+    'crop_stress_gravity_score',
+  ]);
+
+  const HEX_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
+  const DEFAULT_MODEL_ID = 'DeepSeek-V4.1-Flash-1017';
 
   const cfgEl = document.getElementById('atlas-chat-config');
   if (cfgEl?.textContent) {
     const cfg = JSON.parse(cfgEl.textContent) as {
       apiBase: string;
       lang: 'en' | 'vi';
+      turnstileSitekey: string;
       regions: RegionItem[];
-      copy: Record<string, string>;
+      indexMax: Record<string, number>;
+      copy: {
+        welcomeTitle: string;
+        welcomeMsg: string;
+        loadingMap: string;
+        samplingGEE: string;
+        geeLiveTag: string;
+        geeOfflineTag: string;
+        trafficNames: Record<string, string>;
+        nwpLoading: string;
+        nwpUnavailable: string;
+        authRequired: string;
+        rateLimited: string;
+        chatGenericError: string;
+      };
     };
     const isVi = cfg.lang === 'vi';
     const API_BASE =
@@ -403,18 +613,29 @@ const clientConfig = JSON.stringify({
     let activeLon = activeRegion.lon;
     let activeLayerId = 'ndvi';
     let geeLayers: Record<string, GeeLayer> = {};
-    let latestGeeTelemetry: Record<string, unknown> | null = null;
     let chatHistory: { role: 'user' | 'assistant'; content: string }[] = [];
     let busy = false;
+    let nwpRequestSeq = 0;
 
+    // Cloudflare Turnstile & Atlas session state
+    let sessionToken: string | null = null;
+    let sessionExpiresAt = 0;
+    let turnstileToken: string | null = null;
+    let turnstileWidgetId: string | null = null;
+    let pendingTokenResolvers: ((tok: string | null) => void)[] = [];
+
+    const deckGrid = document.querySelector<HTMLElement>('.deck-grid');
+    const mobileTabs = [...document.querySelectorAll<HTMLButtonElement>('[data-mobile-tab]')];
     const modelSelect = document.querySelector<HTMLSelectElement>('[data-model-select]');
     const regionBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-region-btn]')];
     const layerBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-layer-id]')];
     const messagesEl = document.querySelector<HTMLElement>('[data-chat-messages]');
+    const welcomeStateEl = document.querySelector<HTMLElement>('[data-welcome-state]');
     const formEl = document.querySelector<HTMLFormElement>('[data-chat-form]');
     const inputEl = document.querySelector<HTMLInputElement>('[data-chat-input]');
     const sendBtn = document.querySelector<HTMLButtonElement>('[data-send-btn]');
     const clearBtn = document.querySelector<HTMLButtonElement>('[data-clear-chat]');
+    const turnstileBoxEl = document.querySelector<HTMLElement>('[data-turnstile-box]');
     const cellIdEl = document.querySelector<HTMLElement>('[data-cell-id]');
     const cellCoordsEl = document.querySelector<HTMLElement>('[data-cell-coords]');
     const cellDescEl = document.querySelector<HTMLElement>('[data-cell-desc]');
@@ -426,27 +647,185 @@ const clientConfig = JSON.stringify({
     const trafficLabelEl = document.querySelector<HTMLElement>('[data-traffic-label]');
     const mapContainer = document.querySelector<HTMLElement>('[data-gee-map]');
     const opacitySlider = document.querySelector<HTMLInputElement>('[data-opacity-slider]');
+    const zoomReadoutEl = document.querySelector<HTMLElement>('[data-zoom-readout]');
+    const nwpDaysEl = document.querySelector<HTMLElement>('[data-nwp-days]');
+    const nwpModelEl = document.querySelector<HTMLElement>('[data-nwp-model]');
 
     function escapeHtml(raw: string): string {
       return raw
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    function renderSafeText(raw: string): string {
-      return escapeHtml(raw)
-        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/`([^`]+)`/g, '<code>$1</code>')
-        .replace(/\n/g, '<br/>');
+    function mountTurnstile(): boolean {
+      if (turnstileWidgetId !== null) return true;
+      if (!turnstileBoxEl || !window.turnstile || !cfg.turnstileSitekey) return false;
+      try {
+        turnstileWidgetId = window.turnstile.render(turnstileBoxEl, {
+          sitekey: cfg.turnstileSitekey,
+          theme: 'light',
+          size: 'flexible',
+          appearance: 'interaction-only',
+          callback: (token: string) => {
+            turnstileToken = token;
+            const resolvers = pendingTokenResolvers.splice(0);
+            resolvers.forEach((fn) => fn(token));
+          },
+          'expired-callback': () => {
+            turnstileToken = null;
+          },
+          'error-callback': () => {
+            turnstileToken = null;
+            const resolvers = pendingTokenResolvers.splice(0);
+            resolvers.forEach((fn) => fn(null));
+          },
+        });
+        return true;
+      } catch {
+        return false;
+      }
     }
 
-    function appendMessage(role: 'user' | 'assistant', text: string, meta?: string): HTMLElement {
+    function resetAtlasAuth(): void {
+      sessionToken = null;
+      sessionExpiresAt = 0;
+      turnstileToken = null;
+      if (turnstileWidgetId !== null && window.turnstile) {
+        try {
+          window.turnstile.reset(turnstileWidgetId);
+        } catch {
+          // ignore reset error if widget was not yet ready
+        }
+      }
+    }
+
+    async function waitForTurnstileToken(timeoutMs = 3500): Promise<string | null> {
+      mountTurnstile();
+      if (turnstileToken) return turnstileToken;
+      if (turnstileWidgetId !== null && window.turnstile) {
+        try {
+          const existing = window.turnstile.getResponse(turnstileWidgetId);
+          if (existing) {
+            turnstileToken = existing;
+            return existing;
+          }
+        } catch {
+          // ignore
+        }
+      }
+      if (!window.turnstile) return null;
+      return new Promise<string | null>((resolve) => {
+        let settled = false;
+        const timer = window.setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          pendingTokenResolvers = pendingTokenResolvers.filter((fn) => fn !== onToken);
+          resolve(turnstileToken);
+        }, timeoutMs);
+        const onToken = (tok: string | null) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          resolve(tok);
+        };
+        pendingTokenResolvers.push(onToken);
+      });
+    }
+
+    async function ensureAtlasSession(): Promise<string | null> {
+      const nowSec = Date.now() / 1000;
+      if (sessionToken && sessionExpiresAt > nowSec + 30) {
+        return sessionToken;
+      }
+      const tsToken = await waitForTurnstileToken(3500);
+      const res = await fetch(`${API_BASE}/api/v1/auth/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ turnstile_token: tsToken || '' }),
+      });
+      if (res.status === 401 || res.status === 403) {
+        resetAtlasAuth();
+        throw new AtlasHttpError(res.status, 'AUTH_REQUIRED');
+      }
+      if (res.status === 429) {
+        throw new AtlasHttpError(429, 'RATE_LIMITED');
+      }
+      if (!res.ok) {
+        throw new AtlasHttpError(res.status, 'GATEWAY_ERROR');
+      }
+      const data = (await res.json()) as {
+        session_token?: string;
+        token?: string;
+        expires_at?: number;
+        expires_in?: number;
+      };
+      const issued = data.session_token || data.token || null;
+      if (issued) {
+        sessionToken = issued;
+        if (typeof data.expires_at === 'number' && Number.isFinite(data.expires_at)) {
+          sessionExpiresAt = data.expires_at;
+        } else if (typeof data.expires_in === 'number' && Number.isFinite(data.expires_in)) {
+          sessionExpiresAt = nowSec + data.expires_in;
+        } else {
+          sessionExpiresAt = nowSec + 1800;
+        }
+      }
+      return sessionToken;
+    }
+
+    // Boot Turnstile smoothly once Cloudflare's async script loads
+    (() => {
+      let attempts = 0;
+      const tryMount = () => {
+        if (mountTurnstile() || attempts >= 40) return;
+        attempts += 1;
+        window.setTimeout(tryMount, 250);
+      };
+      tryMount();
+    })();
+
+    function renderSafeMarkdown(raw: string): string {
+      const lines = escapeHtml(raw).split('\n');
+      const htmlParts: string[] = [];
+      let inList = false;
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        const formatted = trimmed
+          .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+          .replace(/`([^`]+)`/g, '<code>$1</code>');
+
+        if (/^[-•]\s+/.test(trimmed)) {
+          if (!inList) {
+            htmlParts.push('<ul>');
+            inList = true;
+          }
+          htmlParts.push(`<li>${formatted.replace(/^[-•]\s+/, '')}</li>`);
+        } else {
+          if (inList) {
+            htmlParts.push('</ul>');
+            inList = false;
+          }
+          if (formatted) {
+            htmlParts.push(`<p>${formatted}</p>`);
+          }
+        }
+      }
+      if (inList) htmlParts.push('</ul>');
+      return htmlParts.join('');
+    }
+
+    function appendMessage(role: 'user' | 'assistant', text: string, meta?: string, isPending = false): HTMLElement {
+      if (welcomeStateEl) welcomeStateEl.hidden = true;
       const art = document.createElement('article');
-      art.className = `msg msg-${role}`;
-      const p = document.createElement('p');
-      p.innerHTML = renderSafeText(text);
-      art.appendChild(p);
+      art.className = `msg msg-${role}${isPending ? ' is-pending' : ''}`;
+      const body = document.createElement('div');
+      body.className = 'msg-body';
+      body.innerHTML = renderSafeMarkdown(text);
+      art.appendChild(body);
       if (meta) {
         const foot = document.createElement('div');
         foot.className = 'msg-meta';
@@ -463,17 +842,35 @@ const clientConfig = JSON.stringify({
       const color = b === 'RED' ? '#EF4444' : b === 'AMBER' ? '#F59E0B' : '#10B981';
       if (trafficDotEl) trafficDotEl.style.background = color;
       if (trafficLabelEl) {
-        trafficLabelEl.textContent = b;
+        trafficLabelEl.textContent = cfg.copy.trafficNames[b] || b;
         trafficLabelEl.style.color = color;
-        trafficLabelEl.style.borderColor = color;
+        trafficLabelEl.style.borderColor = `${color}55`;
+        trafficLabelEl.style.background = `${color}18`;
       }
     }
 
     function renderIndicators(indicators?: Record<string, number>, band?: string): void {
       if (!indicators) return;
       for (const [k, v] of Object.entries(indicators)) {
-        const el = document.querySelector<HTMLElement>(`[data-index-val="${k}"]`);
-        if (el) el.textContent = typeof v === 'number' ? v.toFixed(k === 'gdd_accumulated' ? 0 : 1) : String(v);
+        if (!ALLOWED_INDICATOR_KEYS.has(k)) continue;
+        const safeKey = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(k) : k;
+        const el = document.querySelector<HTMLElement>(`[data-index-val="${safeKey}"]`);
+        if (el) {
+          el.textContent = typeof v === 'number' ? v.toFixed(k === 'gdd_accumulated' ? 0 : 1) : String(v);
+        }
+        const bar = document.querySelector<HTMLElement>(`[data-index-bar="${safeKey}"]`);
+        if (bar && typeof v === 'number') {
+          const maxV = cfg.indexMax[k] || 100;
+          const pct = Math.max(4, Math.min(100, (v / maxV) * 100));
+          bar.style.width = `${pct.toFixed(0)}%`;
+          if ((k === 'salinity_risk_index' || k === 'frost_risk_index' || k === 'crop_stress_gravity_score') && v >= 65) {
+            bar.style.background = '#EF4444';
+          } else if ((k === 'salinity_risk_index' || k === 'frost_risk_index' || k === 'crop_stress_gravity_score') && v >= 38) {
+            bar.style.background = '#F59E0B';
+          } else {
+            bar.style.background = '#10B981';
+          }
+        }
       }
       updateTrafficUI(band);
     }
@@ -507,9 +904,212 @@ const clientConfig = JSON.stringify({
       if (selected) {
         if (legendMinEl) legendMinEl.textContent = selected.legend_min;
         if (legendMaxEl) legendMaxEl.textContent = selected.legend_max;
-        if (legendRampEl && selected.palette?.length) {
-          legendRampEl.style.background = `linear-gradient(90deg, ${selected.palette.join(', ')})`;
+        if (legendRampEl && Array.isArray(selected.palette) && selected.palette.length > 0) {
+          const safePalette = selected.palette
+            .filter((c) => typeof c === 'string' && HEX_COLOR_RE.test(c.trim()))
+            .map((c) => c.trim());
+          if (safePalette.length >= 2) {
+            legendRampEl.style.background = `linear-gradient(90deg, ${safePalette.join(', ')})`;
+          }
         }
+      }
+    }
+
+    function toFiniteNumber(val: unknown): number | null {
+      if (typeof val === 'number' && Number.isFinite(val)) return val;
+      if (typeof val === 'string' && val.trim() !== '') {
+        const parsed = Number(val);
+        if (Number.isFinite(parsed)) return parsed;
+      }
+      return null;
+    }
+
+    function normalizeNwpDays(payload: Record<string, unknown>): NwpDayItem[] {
+      const listSource = Array.isArray(payload.days)
+        ? payload.days
+        : Array.isArray(payload.daily)
+          ? payload.daily
+          : null;
+
+      if (listSource) {
+        return listSource.slice(0, 7).map((entry) => {
+          const d = (entry ?? {}) as Record<string, unknown>;
+          return {
+            date: String(d.date ?? d.time ?? ''),
+            weatherCode: toFiniteNumber(d.weather_code ?? d.wmo_code),
+            tempMin: toFiniteNumber(d.temp_min_c ?? d.temperature_2m_min ?? d.tmin_c),
+            tempMax: toFiniteNumber(d.temp_max_c ?? d.temperature_2m_max ?? d.tmax_c),
+            precipMm: toFiniteNumber(d.precip_mm ?? d.precipitation_sum ?? d.precipitation_sum_mm ?? d.rain_mm),
+            precipProb: toFiniteNumber(
+              d.precip_prob_pct ?? d.precipitation_probability_max ?? d.precip_probability_pct ?? d.rain_prob_pct,
+            ),
+            et0Mm: toFiniteNumber(d.et0_mm ?? d.et0_fao_evapotranspiration ?? d.et0_mm_day),
+          };
+        });
+      }
+
+      const daily = payload.daily as Record<string, unknown> | undefined;
+      if (daily && Array.isArray(daily.time)) {
+        const times = daily.time as unknown[];
+        const codes = Array.isArray(daily.weather_code) ? daily.weather_code : [];
+        const tMins = Array.isArray(daily.temperature_2m_min) ? daily.temperature_2m_min : [];
+        const tMaxs = Array.isArray(daily.temperature_2m_max) ? daily.temperature_2m_max : [];
+        const precips = Array.isArray(daily.precipitation_sum) ? daily.precipitation_sum : [];
+        const probs = Array.isArray(daily.precipitation_probability_max) ? daily.precipitation_probability_max : [];
+        const et0s = Array.isArray(daily.et0_fao_evapotranspiration) ? daily.et0_fao_evapotranspiration : [];
+
+        return times.slice(0, 7).map((tm, idx) => ({
+          date: String(tm ?? ''),
+          weatherCode: toFiniteNumber(codes[idx]),
+          tempMin: toFiniteNumber(tMins[idx]),
+          tempMax: toFiniteNumber(tMaxs[idx]),
+          precipMm: toFiniteNumber(precips[idx]),
+          precipProb: toFiniteNumber(probs[idx]),
+          et0Mm: toFiniteNumber(et0s[idx]),
+        }));
+      }
+      return [];
+    }
+
+    function formatNwpDate(isoDate: string): string {
+      if (!isoDate) return '—';
+      const parsed = new Date(`${isoDate.slice(0, 10)}T00:00:00Z`);
+      if (Number.isNaN(parsed.getTime())) return isoDate.slice(5, 10);
+      try {
+        return new Intl.DateTimeFormat(isVi ? 'vi-VN' : 'en-US', {
+          weekday: 'short',
+          day: '2-digit',
+          month: '2-digit',
+          timeZone: 'UTC',
+        }).format(parsed);
+      } catch {
+        return isoDate.slice(5, 10);
+      }
+    }
+
+    function createWmoIconSvg(code: number | null): SVGSVGElement {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('width', '20');
+      svg.setAttribute('height', '20');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke-width', '1.8');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.classList.add('nwp-icon');
+
+      const addEl = (tag: string, attrs: Record<string, string>) => {
+        const node = document.createElementNS(ns, tag);
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+        svg.appendChild(node);
+      };
+
+      if (code === null || code === 0) {
+        svg.style.color = '#F59E0B';
+        addEl('circle', { cx: '12', cy: '12', r: '4', stroke: 'currentColor' });
+        addEl('path', {
+          d: 'M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77',
+          stroke: 'currentColor',
+        });
+      } else if (code <= 3) {
+        svg.style.color = '#94A3B8';
+        addEl('path', {
+          d: 'M6.5 18h10a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 6.3 8.8 3.5 3.5 0 0 0 6.5 18Z',
+          stroke: 'currentColor',
+        });
+      } else if (code >= 45 && code <= 48) {
+        svg.style.color = '#94A3B8';
+        addEl('path', { d: 'M4 10h16M5 14h14M7 18h10', stroke: 'currentColor' });
+      } else if (code >= 95) {
+        svg.style.color = '#F59E0B';
+        addEl('path', {
+          d: 'M6.5 15h10a3.5 3.5 0 0 0 .4-6.98A5 5 0 0 0 7.1 7.2 3.2 3.2 0 0 0 6.5 15Z',
+          stroke: '#94A3B8',
+        });
+        addEl('path', { d: 'M12.5 15 10.5 19h3l-1.5 3', stroke: 'currentColor' });
+      } else {
+        svg.style.color = '#38BDF8';
+        addEl('path', {
+          d: 'M6.5 14.5h10a3.5 3.5 0 0 0 .4-6.98A5 5 0 0 0 7.1 6.7 3.2 3.2 0 0 0 6.5 14.5Z',
+          stroke: '#94A3B8',
+        });
+        addEl('path', { d: 'M8.5 17.5 7.5 20.5M12.5 17.5 11.5 20.5M16.5 17.5 15.5 20.5', stroke: 'currentColor' });
+      }
+      return svg;
+    }
+
+    function renderNwpDays(days: NwpDayItem[]): void {
+      if (!nwpDaysEl) return;
+      nwpDaysEl.innerHTML = '';
+      if (!days.length) {
+        const msg = document.createElement('p');
+        msg.className = 'nwp-status';
+        msg.textContent = cfg.copy.nwpUnavailable;
+        nwpDaysEl.appendChild(msg);
+        return;
+      }
+
+      for (const day of days) {
+        const card = document.createElement('article');
+        card.className = 'nwp-day-card';
+        card.setAttribute('role', 'listitem');
+
+        const head = document.createElement('div');
+        head.className = 'nwp-day-head';
+        const dateEl = document.createElement('span');
+        dateEl.className = 'nwp-day-date';
+        dateEl.textContent = formatNwpDate(day.date);
+        head.appendChild(dateEl);
+        head.appendChild(createWmoIconSvg(day.weatherCode));
+        card.appendChild(head);
+
+        const tempEl = document.createElement('div');
+        tempEl.className = 'nwp-day-temp';
+        const tMinStr = day.tempMin !== null ? `${Math.round(day.tempMin)}°` : '—';
+        const tMaxStr = day.tempMax !== null ? `${Math.round(day.tempMax)}°C` : '—';
+        tempEl.textContent = `${tMinStr}–${tMaxStr}`;
+        card.appendChild(tempEl);
+
+        const rainEl = document.createElement('div');
+        rainEl.className = 'nwp-day-meta';
+        const mmStr = day.precipMm !== null ? `${day.precipMm.toFixed(1)} mm` : '—';
+        const probStr = day.precipProb !== null ? `${Math.round(day.precipProb)}%` : '—';
+        rainEl.textContent = `${mmStr} · ${probStr}`;
+        card.appendChild(rainEl);
+
+        const et0El = document.createElement('div');
+        et0El.className = 'nwp-day-et0';
+        et0El.textContent = day.et0Mm !== null ? `ET0 ${day.et0Mm.toFixed(1)} mm` : 'ET0 —';
+        card.appendChild(et0El);
+
+        nwpDaysEl.appendChild(card);
+      }
+    }
+
+    async function fetchAtmosphericStrip(lat: number, lon: number): Promise<void> {
+      if (!nwpDaysEl) return;
+      const reqId = ++nwpRequestSeq;
+      const qs = new URLSearchParams({
+        lat: lat.toFixed(4),
+        lon: lon.toFixed(4),
+        lang: cfg.lang,
+      });
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/weather/forecast?${qs.toString()}`);
+        if (reqId !== nwpRequestSeq) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as Record<string, unknown>;
+        if (reqId !== nwpRequestSeq) return;
+        const modelTag = data.model_blend ?? data.model ?? data.source;
+        if (nwpModelEl && typeof modelTag === 'string' && modelTag.trim()) {
+          nwpModelEl.textContent = modelTag.trim().slice(0, 36);
+        }
+        renderNwpDays(normalizeNwpDays(data));
+      } catch {
+        if (reqId !== nwpRequestSeq) return;
+        renderNwpDays([]);
       }
     }
 
@@ -519,6 +1119,8 @@ const clientConfig = JSON.stringify({
       if (cellIdEl) cellIdEl.textContent = h3;
       if (cellCoordsEl) cellCoordsEl.textContent = `${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E`;
       if (geeBadgeEl) geeBadgeEl.textContent = cfg.copy.samplingGEE;
+
+      void fetchAtmosphericStrip(lat, lon);
 
       const qs = new URLSearchParams({
         lat: lat.toFixed(5),
@@ -531,12 +1133,11 @@ const clientConfig = JSON.stringify({
         const res = await fetch(`${API_BASE}/api/v1/gee/sample?${qs.toString()}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        latestGeeTelemetry = data.gee_telemetry ?? null;
-        renderGeeReadout(latestGeeTelemetry);
+        renderGeeReadout(data.gee_telemetry ?? null);
         renderIndicators(data.indicators, data.reading?.traffic_light_status ?? data.reading?.traffic_light);
         if (geeBadgeEl) {
           geeBadgeEl.textContent = data.gee_telemetry?.gee_live
-            ? `${cfg.copy.geeLiveTag} · ${data.gee_telemetry.latency_ms ?? ''}ms`
+            ? `${cfg.copy.geeLiveTag} · ${Math.round(data.gee_telemetry.latency_ms ?? 0)}ms`
             : cfg.copy.geeOfflineTag;
         }
       } catch {
@@ -553,7 +1154,7 @@ const clientConfig = JSON.stringify({
         initialZoom: activeRegion.zoom,
         markers: cfg.regions.map((r) => ({
           id: r.id,
-          label: isVi ? r.labelVi : r.labelEn,
+          label: isVi ? r.shortVi : r.shortEn,
           lat: r.lat,
           lon: r.lon,
           zoneCode: r.zoneCode,
@@ -572,11 +1173,27 @@ const clientConfig = JSON.stringify({
             samplePoint(lat, lon, activeRegion.h3);
           }
         },
+        onViewChange: (_lat, _lon, zoom) => {
+          if (zoomReadoutEl) zoomReadoutEl.textContent = `Z${zoom}`;
+        },
       });
     }
 
+    // Mobile tab switcher
+    mobileTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.mobileTab || 'chat';
+        mobileTabs.forEach((b) => b.setAttribute('aria-selected', b === tab ? 'true' : 'false'));
+        if (deckGrid) deckGrid.dataset.activeMobilePane = target;
+        if (target === 'map') {
+          requestAnimationFrame(() => geeMap?.render());
+        }
+      });
+    });
+
     document.querySelector('[data-zoom-in]')?.addEventListener('click', () => geeMap?.setZoom(1));
     document.querySelector('[data-zoom-out]')?.addEventListener('click', () => geeMap?.setZoom(-1));
+    document.querySelector('[data-recenter]')?.addEventListener('click', () => geeMap?.recenterOnSelection());
     opacitySlider?.addEventListener('input', () => {
       geeMap?.setOverlayOpacity(Number(opacitySlider.value) / 100);
     });
@@ -595,27 +1212,39 @@ const clientConfig = JSON.stringify({
         activeRegion = found;
         regionBtns.forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
         if (cellDescEl) cellDescEl.textContent = isVi ? found.descVi : found.descEn;
-        geeMap?.flyTo(found.lat, found.lon, found.zoom);
+        geeMap?.flyTo(found.lat, found.lon, found.zoom, found.id);
         samplePoint(found.lat, found.lon, found.h3, found.zoneCode);
       });
     });
 
     async function sendChat(question: string): Promise<void> {
-      const q = question.trim();
+      const q = question.trim().slice(0, 3000);
       if (!q || busy) return;
       busy = true;
       if (sendBtn) sendBtn.disabled = true;
+
+      if (deckGrid && window.innerWidth < 1024) {
+        deckGrid.dataset.activeMobilePane = 'chat';
+        mobileTabs.forEach((b) => b.setAttribute('aria-selected', b.dataset.mobileTab === 'chat' ? 'true' : 'false'));
+      }
+
       appendMessage('user', q);
       const pendingEl = appendMessage(
         'assistant',
-        isVi ? 'Đang tổng hợp dữ liệu FAO-56, GEE và Azure AI Foundry...' : 'Synthesizing FAO-56, GEE & Azure AI Foundry...',
+        isVi ? 'Đang tổng hợp chỉ số FAO-56, ảnh vệ tinh GEE và phản hồi AI...' : 'Synthesizing FAO-56 indices, GEE telemetry & AI response...',
+        undefined,
+        true,
       );
 
       try {
-        const model = modelSelect?.value || 'DeepSeek-V4.1-Flash-1017';
+        const model = modelSelect?.value || DEFAULT_MODEL_ID;
+        const token = await ensureAtlasSession();
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (token) headers['X-Atlas-Session'] = token;
+
         const res = await fetch(`${API_BASE}/api/v1/chat`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({
             message: q,
             model,
@@ -625,25 +1254,34 @@ const clientConfig = JSON.stringify({
             lat: activeLat,
             lon: activeLon,
             history: chatHistory.slice(-6),
-            gee_telemetry: latestGeeTelemetry,
           }),
         });
+        if (res.status === 401 || res.status === 403) {
+          resetAtlasAuth();
+          throw new AtlasHttpError(res.status, 'AUTH_REQUIRED');
+        }
+        if (res.status === 429) {
+          throw new AtlasHttpError(429, 'RATE_LIMITED');
+        }
         if (!res.ok) {
-          const errTxt = await res.text();
-          throw new Error(`HTTP ${res.status}: ${errTxt.slice(0, 140)}`);
+          throw new AtlasHttpError(res.status, 'GATEWAY_ERROR');
         }
         const data = await res.json();
         pendingEl.remove();
 
         const metaBits = [
           data.model || model,
-          data.foundry_live ? 'Azure AI Foundry' : 'FAO-56 Fallback',
           data.usage?.total_tokens ? `${data.usage.total_tokens} tok` : '',
-          data.latency_ms ? `${Math.round(data.latency_ms)} ms` : '',
+          data.latency_ms ? `${(data.latency_ms / 1000).toFixed(1)}s` : '',
         ].filter(Boolean);
 
-        appendMessage('assistant', data.reply || '', metaBits.join(' · '));
-        chatHistory.push({ role: 'user', content: q }, { role: 'assistant', content: data.reply || '' });
+        const replyText = typeof data.reply === 'string' ? data.reply : '';
+        appendMessage('assistant', replyText, metaBits.join(' · '));
+        chatHistory = [
+          ...chatHistory,
+          { role: 'user' as const, content: q },
+          { role: 'assistant' as const, content: replyText },
+        ].slice(-6);
         if (data.grounded_reading?.indicators) {
           renderIndicators(
             data.grounded_reading.indicators,
@@ -651,20 +1289,45 @@ const clientConfig = JSON.stringify({
           );
         }
         if (data.gee_telemetry) {
-          latestGeeTelemetry = data.gee_telemetry;
-          renderGeeReadout(latestGeeTelemetry);
+          renderGeeReadout(data.gee_telemetry);
         }
       } catch (err) {
         pendingEl.remove();
-        appendMessage(
-          'assistant',
-          isVi
-            ? `Không thể kết nối máy chủ suy luận lúc này (${err instanceof Error ? err.message : 'Network error'}). Vui lòng thử lại sau vài giây.`
-            : `Could not reach the inference gateway right now (${err instanceof Error ? err.message : 'Network error'}). Please retry shortly.`,
-        );
+        let notice = cfg.copy.chatGenericError;
+        if (err instanceof AtlasHttpError) {
+          if (err.code === 'AUTH_REQUIRED') {
+            notice = cfg.copy.authRequired;
+          } else if (err.code === 'RATE_LIMITED') {
+            notice = cfg.copy.rateLimited;
+          }
+        }
+        appendMessage('assistant', notice);
       } finally {
         busy = false;
         if (sendBtn) sendBtn.disabled = false;
+      }
+    }
+
+    async function loadModels(): Promise<void> {
+      if (!modelSelect) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/chat/models`);
+        if (!res.ok) return;
+        const md = (await res.json()) as { models?: ChatModelItem[] };
+        if (!Array.isArray(md.models) || md.models.length === 0) return;
+        const publicModels = md.models.filter((m) => m && m.public !== false);
+        const list = publicModels.length > 0 ? publicModels : md.models;
+        modelSelect.innerHTML = '';
+        for (const m of list) {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = (isVi ? m.label_vi : m.label_en) || m.id;
+          modelSelect.appendChild(opt);
+        }
+        const hasDefault = list.some((m) => m.id === DEFAULT_MODEL_ID);
+        modelSelect.value = hasDefault ? DEFAULT_MODEL_ID : list[0].id;
+      } catch {
+        // Keep SSR default public model list
       }
     }
 
@@ -685,18 +1348,16 @@ const clientConfig = JSON.stringify({
 
     clearBtn?.addEventListener('click', () => {
       chatHistory = [];
-      if (messagesEl) {
-        messagesEl.innerHTML = '';
-        appendMessage('assistant', cfg.copy.welcomeMsg);
-      }
+      messagesEl?.querySelectorAll('.msg').forEach((el) => el.remove());
+      if (welcomeStateEl) welcomeStateEl.hidden = false;
     });
 
-    // Boot: load live GEE tile layers + live Foundry model list + initial point sample
+    // Boot live GEE tiles, public model list, 7-day atmospheric strip & initial point sample
     (async () => {
       try {
-        const [layersRes, modelsRes] = await Promise.all([
+        const [layersRes] = await Promise.all([
           fetch(`${API_BASE}/api/v1/gee/layers`),
-          fetch(`${API_BASE}/api/v1/chat/models`),
+          loadModels(),
         ]);
         if (layersRes.ok) {
           const ld = await layersRes.json();
@@ -708,18 +1369,6 @@ const clientConfig = JSON.stringify({
             geeBadgeEl.textContent = ld.gee_live ? cfg.copy.geeLiveTag : cfg.copy.geeOfflineTag;
           }
         }
-        if (modelsRes.ok && modelSelect) {
-          const md = await modelsRes.json();
-          if (Array.isArray(md.models) && md.models.length > 0) {
-            modelSelect.innerHTML = '';
-            for (const m of md.models) {
-              const opt = document.createElement('option');
-              opt.value = m.id;
-              opt.textContent = isVi ? m.label_vi : m.label_en;
-              modelSelect.appendChild(opt);
-            }
-          }
-        }
       } catch {
         if (geeBadgeEl) geeBadgeEl.textContent = cfg.copy.geeOfflineTag;
       }
@@ -729,283 +1378,506 @@ const clientConfig = JSON.stringify({
 </script>
 
 <style>
-  .atlas-chat {
-    padding-block: 104px 64px;
+  .deck-shell {
+    padding-top: 82px;
+    padding-bottom: max(40px, env(safe-area-inset-bottom));
     display: grid;
-    gap: 28px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    min-width: 0;
+  }
+  .deck-shell > * {
+    min-width: 0;
+    max-width: 100%;
   }
 
-  .chat-head {
-    display: grid;
-    gap: 10px;
+  /* 1. Compact Observation Deck Header */
+  .deck-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+    min-width: 0;
   }
-  .head-meta-row {
+  .deck-title-block {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+    flex: 1 1 280px;
+  }
+  .title-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+  }
+  .deck-header h1 {
+    font-family: var(--sans);
+    font-size: 19px;
+    font-weight: 650;
+    font-stretch: normal;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    margin: 0;
+  }
+  .live-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--emerald);
+    background: rgb(16 185 129 / 0.1);
+    border: 1px solid rgb(16 185 129 / 0.28);
+  }
+  .pulse-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 0 3px rgb(16 185 129 / 0.22);
+  }
+  .deck-lead {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text-2);
+    max-width: 74ch;
+  }
+
+  .deck-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    min-width: 0;
+    width: 100%;
+  }
+  .model-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--night-2);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    padding: 4px 10px 4px 12px;
+    min-width: 0;
+    flex: 1 1 220px;
+    max-width: 100%;
+  }
+  .picker-lbl {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-3);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .model-select {
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    min-height: 32px;
+    min-width: 0;
+    width: 100%;
+    cursor: pointer;
+    outline: none;
+    text-overflow: ellipsis;
+  }
+  .model-select option {
+    background: #0d1218;
+    color: #eef3f0;
+  }
+  .header-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .subtle-link {
+    font-size: 12.5px;
+    color: var(--text-3);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .subtle-link:hover {
+    color: var(--text);
+  }
+
+  /* 2. Horizontal Region & Active Coordinate Bar */
+  .region-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px 16px;
   }
-  .status-pill {
+  .region-scroll {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .region-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .region-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 5px 12px;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--emerald);
-    background: rgb(16 185 129 / 0.1);
-    border: 1px solid rgb(16 185 129 / 0.32);
+    gap: 7px;
+    min-height: 36px;
+    padding: 0 13px;
     border-radius: 999px;
-    margin: 0;
+    border: 1px solid var(--line);
+    background: var(--night-2);
+    color: var(--text-2);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 180ms var(--ease), background-color 180ms var(--ease), color 180ms var(--ease);
   }
-  .dot {
+  .region-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-3);
+    transition: background-color 180ms ease;
+  }
+  .region-pill:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
+  .region-pill[aria-pressed='true'] {
+    color: var(--text);
+    border-color: rgb(16 185 129 / 0.55);
+    background: rgb(16 185 129 / 0.14);
+  }
+  .region-pill[aria-pressed='true'] .region-dot {
+    background: var(--emerald);
+  }
+  .region-name-short {
+    display: inline;
+  }
+  .region-name-full {
+    display: none;
+  }
+
+  .active-geo-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: 8px;
+    background: var(--night-2);
+    border: 1px solid var(--line);
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .active-geo-meta code {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  .active-geo-meta code[data-cell-id] {
+    color: var(--cyan);
+  }
+  .geo-sep {
+    color: var(--text-3);
+    font-size: 12px;
+  }
+  .traffic-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
     background: var(--emerald);
-  }
-  .head-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px;
-  }
-  .mini-link {
-    font-size: 13px;
-    color: var(--text-2);
-    text-decoration: none;
-  }
-  .mini-link:hover {
-    color: var(--text);
-  }
-  .chat-head h1 {
-    font-size: clamp(24px, 3vw, 32px);
-    line-height: 1.2;
-    margin: 0;
-  }
-  .lead {
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--text-2);
-    max-width: 78ch;
-    margin: 0;
-  }
-  .disclaimer {
-    font-size: 12.5px;
-    color: var(--gold);
-    margin: 0;
+    flex-shrink: 0;
   }
 
-  .split-workspace {
+  /* 3. Mobile Workspace Switcher (< 1024px) */
+  .mobile-tabs {
     display: grid;
-    gap: 24px;
-    align-items: start;
-  }
-
-  .chat-column,
-  .map-column {
-    display: grid;
-    gap: 16px;
-    min-width: 0;
-  }
-
-  .control-card,
-  .chat-panel,
-  .map-card,
-  .indices-card {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
     background: var(--night-2);
     border: 1px solid var(--line);
     border-radius: 12px;
-    padding: 16px;
+    position: sticky;
+    top: 72px;
+    z-index: 30;
+  }
+  .m-tab {
+    min-height: 40px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  .m-tab[aria-selected='true'] {
+    background: rgb(16 185 129 / 0.16);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px rgb(16 185 129 / 0.38);
   }
 
-  .control-card {
+  /* 4. Main Observation Deck Layout */
+  .deck-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    min-width: 0;
+  }
+  .pane-chat,
+  .pane-atlas {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .pane-atlas {
     display: grid;
     gap: 14px;
   }
-  .model-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .field-label {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--text-2);
-  }
-  .model-select {
-    min-height: 36px;
-    padding: 6px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--line-strong);
-    background: var(--night);
-    color: var(--text);
-    font: inherit;
-    font-size: 13px;
-    min-width: 240px;
+
+  /* Mobile tab visibility rules */
+  @media (max-width: 1023px) {
+    .deck-grid[data-active-mobile-pane='chat'] [data-pane='map'],
+    .deck-grid[data-active-mobile-pane='chat'] [data-pane='indices'] {
+      display: none;
+    }
+    .deck-grid[data-active-mobile-pane='map'] [data-pane='chat'],
+    .deck-grid[data-active-mobile-pane='map'] [data-pane='indices'] {
+      display: none;
+    }
+    .deck-grid[data-active-mobile-pane='indices'] [data-pane='chat'],
+    .deck-grid[data-active-mobile-pane='indices'] [data-pane='map'] {
+      display: none;
+    }
   }
 
-  .region-strip {
-    display: grid;
-    gap: 8px;
-  }
-  .region-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .region-pill {
-    padding: 6px 11px;
-    border-radius: 999px;
+  /* Left Pane: Chat Cockpit */
+  .chat-surface {
+    background: linear-gradient(180deg, #0d1319 0%, #0a0f14 100%);
     border: 1px solid var(--line);
-    background: var(--night);
-    color: var(--text-2);
-    font: inherit;
-    font-size: 12.5px;
-    cursor: pointer;
-    transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
-  }
-  .region-pill:hover,
-  .region-pill[aria-pressed='true'] {
-    color: var(--text);
-    border-color: var(--emerald);
-    background: rgb(16 185 129 / 0.14);
-  }
-
-  .chat-panel {
-    display: grid;
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
     gap: 12px;
   }
-  .chat-panel-bar {
+  .chat-topbar {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 8px;
+    gap: 10px;
     padding-bottom: 10px;
     border-bottom: 1px solid var(--line);
   }
-  .active-context-chip {
-    display: inline-flex;
+  .chat-context {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+    min-width: 0;
+  }
+  .traffic-pill {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid rgb(16 185 129 / 0.38);
+    background: rgb(16 185 129 / 0.12);
+    color: var(--emerald);
+    white-space: nowrap;
+  }
+  .zone-brief {
     font-size: 12.5px;
+    line-height: 1.45;
     color: var(--text-2);
   }
-  .active-context-chip code {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--cyan);
-  }
-  .traffic-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--emerald);
-  }
-  .clear-btn {
-    padding: 4px 10px;
-    border-radius: 6px;
+  .ghost-action {
+    padding: 5px 10px;
+    border-radius: 7px;
     border: 1px solid var(--line);
     background: transparent;
     color: var(--text-3);
     font: inherit;
     font-size: 12px;
     cursor: pointer;
+    white-space: nowrap;
   }
-  .clear-btn:hover {
+  .ghost-action:hover {
     color: var(--text);
     border-color: var(--line-strong);
   }
 
-  .chat-messages {
+  .chat-stream {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    min-height: 290px;
-    max-height: 430px;
+    min-height: 320px;
+    max-height: 460px;
     overflow-y: auto;
     padding-right: 4px;
   }
-  .chat-messages :global(.msg) {
-    padding: 11px 14px;
-    border-radius: 10px;
+  .welcome-state {
+    display: grid;
+    gap: 10px;
+    padding: 8px 4px;
+  }
+  .welcome-state[hidden] {
+    display: none;
+  }
+  .welcome-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .welcome-body {
     font-size: 13.5px;
     line-height: 1.55;
-    max-width: 94%;
+    color: var(--text-2);
   }
-  .chat-messages :global(.msg p) {
+  .starter-grid {
+    display: grid;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .starter-card {
+    display: grid;
+    gap: 3px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: rgb(255 255 255 / 0.025);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+  }
+  .starter-card:hover {
+    border-color: rgb(16 185 129 / 0.5);
+    background: rgb(16 185 129 / 0.07);
+    transform: translateY(-1px);
+  }
+  .starter-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .starter-sub {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-3);
+  }
+
+  .chat-stream :global(.msg) {
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    line-height: 1.58;
+    max-width: 95%;
+  }
+  .chat-stream :global(.msg-body p + p),
+  .chat-stream :global(.msg-body p + ul),
+  .chat-stream :global(.msg-body ul + p) {
+    margin-top: 7px;
+  }
+  .chat-stream :global(.msg-body ul) {
     margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 4px;
   }
-  .chat-messages :global(.msg code) {
+  .chat-stream :global(.msg-body code) {
     font-family: var(--mono);
     font-size: 12px;
-    padding: 1px 4px;
+    padding: 1px 5px;
     border-radius: 4px;
     background: rgb(255 255 255 / 0.08);
   }
-  .chat-messages :global(.msg-user) {
+  .chat-stream :global(.msg-user) {
     align-self: flex-end;
     background: rgb(16 185 129 / 0.16);
-    border: 1px solid rgb(16 185 129 / 0.35);
+    border: 1px solid rgb(16 185 129 / 0.34);
     color: var(--text);
   }
-  .chat-messages :global(.msg-assistant) {
+  .chat-stream :global(.msg-assistant) {
     align-self: flex-start;
-    background: var(--night);
+    background: #111820;
     border: 1px solid var(--line);
     color: var(--text);
   }
-  .chat-messages :global(.msg-meta) {
-    margin-top: 6px;
+  .chat-stream :global(.msg.is-pending) {
+    color: var(--text-2);
+    border-style: dashed;
+  }
+  .chat-stream :global(.msg-meta) {
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px solid rgb(255 255 255 / 0.06);
     font-size: 11.5px;
     color: var(--text-3);
   }
 
-  .starter-row {
+  .composer-stack {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .turnstile-box {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
   }
-  .starter-chip {
-    padding: 6px 10px;
-    border-radius: 8px;
-    border: 1px solid var(--line);
-    background: var(--night);
-    color: var(--text-2);
-    font: inherit;
-    font-size: 12px;
-    text-align: left;
-    cursor: pointer;
+  .turnstile-box:empty {
+    display: none;
   }
-  .starter-chip:hover {
-    color: var(--text);
-    border-color: var(--cyan);
-  }
-
-  .chat-form {
+  .composer {
     display: flex;
     gap: 8px;
-  }
-  .chat-input {
-    flex: 1 1 auto;
-    min-height: 42px;
-    padding: 0 14px;
+    padding: 5px;
     border-radius: 999px;
-    border: 1px solid var(--line-strong);
     background: var(--night);
+    border: 1px solid var(--line-strong);
+  }
+  .composer:focus-within {
+    border-color: var(--emerald);
+    box-shadow: 0 0 0 3px rgb(16 185 129 / 0.14);
+  }
+  .composer-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 14px;
+    border: none;
+    background: transparent;
     color: var(--text);
     font: inherit;
-    font-size: 13.5px;
+    font-size: 16px; /* Prevents iOS Safari zoom on input focus */
+    outline: none;
   }
-  .chat-input:focus-visible {
-    outline: 2px solid var(--emerald);
-    outline-offset: 2px;
-  }
-  .send-btn {
-    min-height: 42px;
+  .composer-send {
+    min-height: 40px;
     padding: 0 18px;
     border-radius: 999px;
     border: none;
@@ -1013,101 +1885,60 @@ const clientConfig = JSON.stringify({
     color: #04130f;
     font: inherit;
     font-size: 13.5px;
-    font-weight: 600;
+    font-weight: 650;
     cursor: pointer;
     white-space: nowrap;
+    transition: filter 160ms ease, transform 140ms ease;
   }
-  .send-btn:disabled {
+  .composer-send:hover {
+    filter: brightness(1.08);
+  }
+  .composer-send:active {
+    transform: scale(0.98);
+  }
+  .composer-send:disabled {
     opacity: 0.55;
     cursor: wait;
   }
-
-  /* Map Card */
-  .map-card {
-    display: grid;
-    gap: 10px;
-  }
-  .map-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .map-title-group {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-  }
-  .pane-title {
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--text);
-    margin: 0;
-  }
-  .gee-badge {
-    font-size: 12px;
-    color: var(--cyan);
-    background: rgb(0 240 255 / 0.08);
-    border: 1px solid rgb(0 240 255 / 0.25);
-    padding: 2px 9px;
-    border-radius: 999px;
-  }
-  .zoom-controls {
-    display: flex;
-    gap: 6px;
-  }
-  .zoom-btn {
-    width: 30px;
-    height: 30px;
-    border-radius: 6px;
-    border: 1px solid var(--line-strong);
-    background: var(--night);
-    color: var(--text);
-    font-size: 16px;
-    line-height: 1;
-    cursor: pointer;
+  .kttv-footnote {
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--gold);
   }
 
-  .layer-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .layer-btn {
-    padding: 5px 10px;
-    border-radius: 6px;
+  /* Right Pane: Hero GEE Map Surface with Floating Glass HUD */
+  .map-surface {
+    background: var(--night-2);
     border: 1px solid var(--line);
-    background: var(--night);
-    color: var(--text-2);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
+    border-radius: 14px;
+    overflow: hidden;
+    display: grid;
   }
-  .layer-btn[aria-selected='true'] {
-    color: var(--text);
-    border-color: var(--cyan);
-    background: rgb(0 240 255 / 0.12);
-  }
-
-  .gee-map-stage {
+  .map-viewport-wrap {
+    position: relative;
     width: 100%;
-    height: 340px;
-    border-radius: 10px;
-    border: 1px solid var(--line-strong);
-    background: #08121a;
+    height: 360px;
+    background:
+      radial-gradient(circle at 50% 45%, #112230 0%, #071018 75%),
+      linear-gradient(rgb(255 255 255 / 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 32px 32px, 32px 32px;
+  }
+  .gee-map-stage {
+    position: absolute;
+    inset: 0;
     cursor: grab;
   }
   .gee-map-stage :global(.gee-selected-pin) {
     position: absolute;
-    top: -9px;
-    left: -9px;
-    width: 18px;
-    height: 18px;
+    top: -10px;
+    left: -10px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
-    border: 2px solid #00f0ff;
-    background: rgb(0 240 255 / 0.28);
-    box-shadow: 0 0 0 3px rgb(4 19 15 / 0.65);
+    border: 2px solid var(--cyan);
+    background: rgb(0 240 255 / 0.22);
+    box-shadow: 0 0 0 4px rgb(7 10 14 / 0.65);
     pointer-events: none;
     z-index: 6;
   }
@@ -1115,148 +1946,487 @@ const clientConfig = JSON.stringify({
     position: absolute;
     top: -14px;
     left: 10px;
-    padding: 3px 8px;
+    padding: 4px 9px;
     border-radius: 999px;
-    border: 1px solid rgb(16 185 129 / 0.7);
-    background: rgb(8 18 26 / 0.86);
-    color: #f8fafc;
+    border: 1px solid rgb(226 236 232 / 0.3);
+    background: rgb(8 14 20 / 0.84);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #f1f5f9;
+    font: inherit;
     font-size: 11.5px;
+    font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
     z-index: 5;
+    transition: border-color 160ms ease, background-color 160ms ease;
   }
-  .gee-map-stage :global(.gee-zone-marker:hover) {
-    border-color: #00f0ff;
-    background: #0f172a;
+  .gee-map-stage :global(.gee-zone-marker:hover),
+  .gee-map-stage :global(.gee-zone-marker.is-active) {
+    border-color: var(--emerald);
+    background: rgb(16 185 129 / 0.25);
+    color: #ffffff;
   }
 
-  .map-footer {
+  /* Floating Glass HUD overlays */
+  .hud-top-left {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 54px;
+    z-index: 10;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    pointer-events: auto;
+  }
+  .hud-top-left::-webkit-scrollbar {
+    display: none;
+  }
+  .hud-layer-btn {
+    min-height: 32px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid rgb(226 236 232 / 0.18);
+    background: rgb(8 14 20 / 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #cbd5e1;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+  }
+  .hud-layer-btn[aria-selected='true'] {
+    color: #ffffff;
+    border-color: rgb(16 185 129 / 0.85);
+    background: rgb(16 185 129 / 0.34);
+  }
+
+  .hud-top-right {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 10;
+    display: grid;
+    gap: 5px;
+  }
+  .hud-icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid rgb(226 236 232 / 0.2);
+    background: rgb(8 14 20 / 0.82);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #f8fafc;
+    font-size: 16px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .hud-icon-btn:hover {
+    border-color: var(--cyan);
+  }
+  .hud-recenter {
+    font-size: 14px;
+  }
+
+  .hud-bottom {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 10;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    font-size: 12px;
-    color: var(--text-3);
+    gap: 8px;
+    padding: 7px 11px;
+    border-radius: 10px;
+    border: 1px solid rgb(226 236 232 / 0.16);
+    background: rgb(8 14 20 / 0.8);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-size: 11.5px;
+    color: #cbd5e1;
   }
-  .legend-block {
+  .hud-legend {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
   }
   .legend-ramp {
     display: inline-block;
-    width: 96px;
-    height: 8px;
+    width: 78px;
+    height: 7px;
     border-radius: 999px;
     background: linear-gradient(90deg, #78350f, #fde047, #10b981, #047857);
   }
-  .opacity-control {
+  .hud-right-tools {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
   }
-  .map-hint {
-    font-size: 12px;
-    color: var(--text-3);
-    margin: 0;
+  .hud-opacity {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hud-opacity input {
+    width: 72px;
+    accent-color: var(--emerald);
+  }
+  .hud-zoom {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--cyan);
   }
 
-  .gee-readout {
+  /* GEE Live Telemetry Strip */
+  .gee-telemetry-strip {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    padding-top: 6px;
+    gap: 1px;
+    background: var(--line);
     border-top: 1px solid var(--line);
   }
-  .readout-item {
-    background: var(--night);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 8px 10px;
+  .tel-cell {
+    background: var(--night-2);
+    padding: 10px 12px;
     display: grid;
     gap: 2px;
   }
-  .r-lbl {
+  .tel-lbl {
     font-size: 11.5px;
     color: var(--text-3);
   }
-  .r-val {
+  .tel-val {
     font-size: 13.5px;
+    font-weight: 600;
     color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .map-caption {
+    padding: 8px 12px;
+    font-size: 11.5px;
+    color: var(--text-3);
+    border-top: 1px solid var(--line);
   }
 
-  .indices-card {
+  /* 7 FAO-56 Reference Indices Bento + 7-Day Atmospheric Strip Wrapper */
+  .pane-metrics {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .indices-surface {
+    background: var(--night-2);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
     display: grid;
     gap: 10px;
+    min-width: 0;
+    max-width: 100%;
   }
-  .indices-head {
+  .indices-topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
   }
-  .traffic-pill {
-    font-size: 11.5px;
+  .section-heading {
+    font-family: var(--sans);
+    font-size: 14.5px;
     font-weight: 600;
-    padding: 2px 9px;
-    border-radius: 999px;
-    border: 1px solid var(--emerald);
-    color: var(--emerald);
-  }
-  .zone-desc {
-    font-size: 13px;
-    color: var(--text-2);
+    font-stretch: normal;
+    line-height: 1.3;
+    color: var(--text);
     margin: 0;
   }
-  .indices-grid {
+  .attribution-tag {
+    font-size: 11.5px;
+    color: var(--text-3);
+  }
+  .indices-bento {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     list-style: none;
     margin: 0;
     padding: 0;
   }
-  .index-cell {
+  .metric-tile {
     background: var(--night);
     border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 10px 12px;
+    border-radius: 10px;
+    padding: 10px 11px;
     display: grid;
-    gap: 4px;
+    gap: 5px;
+    min-width: 0;
   }
-  .index-row-top,
-  .index-row-bot {
+  .metric-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 6px;
   }
-  .index-name {
-    font-size: 12.5px;
+  .metric-name {
+    font-size: 12px;
     color: var(--text-2);
+    min-width: 0;
+    flex: 1 1 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .index-value {
-    font-size: 15px;
+  .metric-unit {
+    font-size: 11px;
+    color: var(--text-3);
+    flex-shrink: 0;
+  }
+  .metric-body {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .metric-val {
+    font-size: 16px;
+    font-weight: 650;
     color: var(--text);
+    font-variant-numeric: tabular-nums;
   }
-  .index-key {
+  .metric-track {
+    flex: 1 1 auto;
+    height: 4px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.08);
+    overflow: hidden;
+  }
+  .metric-fill {
+    display: block;
+    height: 100%;
+    width: 12%;
+    border-radius: 999px;
+    background: var(--emerald);
+    transition: width 320ms var(--ease), background-color 220ms ease;
+  }
+  .metric-key {
     font-family: var(--mono);
     font-size: 11px;
     color: var(--text-3);
-  }
-  .index-unit {
-    font-size: 11.5px;
-    color: var(--emerald);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  @media (min-width: 1024px) {
-    .split-workspace {
-      grid-template-columns: 1.05fr 1fr;
-      gap: 24px;
+  /* 7-Day Open-Meteo Atmospheric Reference Strip (KTTV Track-A Compliant) */
+  .nwp-surface {
+    background: var(--night-2);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .nwp-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    min-width: 0;
+  }
+  .nwp-heading {
+    font-family: var(--sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    font-stretch: normal;
+    line-height: 1.35;
+    color: var(--text);
+    margin: 0;
+  }
+  .nwp-model-chip {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--emerald);
+    background: rgb(16 185 129 / 0.1);
+    border: 1px solid rgb(16 185 129 / 0.25);
+    border-radius: 999px;
+    padding: 2px 9px;
+    white-space: nowrap;
+  }
+  .nwp-days-strip {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(102px, 1fr);
+    gap: 8px;
+    overflow-x: auto;
+    max-width: 100%;
+    min-width: 0;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+  .nwp-status {
+    font-size: 12.5px;
+    color: var(--text-3);
+    margin: 0;
+    padding: 10px 2px;
+  }
+  .nwp-days-strip :global(.nwp-day-card) {
+    background: var(--night);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 10px;
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+  }
+  .nwp-days-strip :global(.nwp-day-head) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .nwp-days-strip :global(.nwp-day-date) {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  .nwp-days-strip :global(.nwp-icon) {
+    flex-shrink: 0;
+  }
+  .nwp-days-strip :global(.nwp-day-temp) {
+    font-size: 13.5px;
+    font-weight: 650;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .nwp-days-strip :global(.nwp-day-meta) {
+    font-size: 11.5px;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .nwp-days-strip :global(.nwp-day-et0) {
+    font-size: 11px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .nwp-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    min-width: 0;
+  }
+  .nwp-official {
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--gold);
+    margin: 0;
+  }
+  .nwp-official a {
+    color: var(--emerald);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .nwp-official a:hover {
+    color: var(--text);
+  }
+  .nwp-powered {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-3);
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--night);
+    white-space: nowrap;
+  }
+
+  /* Tablet >= 640px */
+  @media (min-width: 640px) {
+    .deck-controls {
+      width: auto;
     }
-    .gee-readout {
+    .model-picker {
+      flex: 0 1 auto;
+      max-width: 310px;
+    }
+    .region-name-short {
+      display: none;
+    }
+    .region-name-full {
+      display: inline;
+    }
+    .composer-input {
+      font-size: 14px;
+    }
+    .gee-telemetry-strip {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .indices-bento {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .map-viewport-wrap {
+      height: 400px;
+    }
+  }
+
+  /* Desktop Observation Deck >= 1024px */
+  @media (min-width: 1024px) {
+    .mobile-tabs {
+      display: none;
+    }
+    .deck-grid {
+      grid-template-columns: minmax(390px, 44%) minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+    .chat-surface {
+      height: 100%;
+    }
+    .chat-stream {
+      flex: 1 1 auto;
+      min-height: 420px;
+      max-height: 540px;
+    }
+    .map-viewport-wrap {
+      height: 420px;
+    }
+    .indices-bento {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* Wide Desktop >= 1360px */
+  @media (min-width: 1360px) {
+    .deck-header h1 {
+      font-size: 22px;
+    }
+    .map-viewport-wrap {
+      height: 440px;
     }
   }
 </style>

@@ -1,6 +1,6 @@
 import { CONTACT_EMAIL, GRANTS_EMAIL, RESEARCH_EMAIL, type Lang, type LegalDoc, type LegalKind } from './types';
 
-const UPDATED = '2026-11-23';
+const UPDATED = '2026-12-20';
 
 /**
  * Privacy Policy and Terms of Use for the static open-science landing site (agricultureatlas.org).
@@ -80,7 +80,7 @@ export const legal: Record<Lang, Record<LegalKind, LegalDoc>> = {
         {
           heading: 'Current status',
           body: [
-            'During the preview, indices are computed with FAO-56 formulas from default regional inputs. No live satellite or weather data source and no trained AI model is connected yet. Values are illustrative and must not be used for farming decisions.',
+            'Agriculture Atlas currently streams live Google Earth Engine satellite observations (Sentinel-2 NDVI/NDWI, ERA5-Land soil moisture, ESA WorldCover 10m), an open numerical atmospheric model reference feed (ECMWF IFS / GFS, Powered by GoWeather AI), and Azure AI Foundry agronomic reference inference grounded in deterministic FAO-56 equations. All outputs remain reference-only scientific estimates and are not official forecasts or statutory warnings.',
           ],
         },
         {
@@ -180,7 +180,7 @@ export const legal: Record<Lang, Record<LegalKind, LegalDoc>> = {
         {
           heading: 'Tình trạng hiện tại',
           body: [
-            'Trong giai đoạn xem trước, các chỉ số được tính bằng công thức FAO-56 từ dữ liệu đầu vào mặc định theo vùng; chưa kết nối nguồn dữ liệu vệ tinh, thời tiết trực tiếp và chưa có mô hình AI đã huấn luyện. Giá trị chỉ mang tính minh họa, không dùng để ra quyết định canh tác.',
+            'Agriculture Atlas hiện kết nối luồng quan trắc vệ tinh Google Earth Engine trực tiếp (Sentinel-2 NDVI/NDWI, độ ẩm đất ERA5-Land, ESA WorldCover 10m), nguồn dữ liệu mô phỏng số trị khí quyển mở tham khảo (ECMWF IFS / GFS, Powered by GoWeather AI) và suy luận nông học tham khảo trên Azure AI Foundry dựa trên công thức FAO-56 xác định. Mọi kết quả chỉ là ước tính khoa học tham khảo, không phải bản tin dự báo hay cảnh báo chính thức.',
           ],
         },
         {

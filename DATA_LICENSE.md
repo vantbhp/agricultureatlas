@@ -60,6 +60,9 @@ Agriculture Atlas does **not** redistribute raw upstream third-party datasets in
 | **Microsoft Planetary Computer STAC** | Copernicus Sentinel-1 SAR, Sentinel-2 L2A, Sentinel-3 SLSTR, NASA SMAP, DEM | Open data per underlying agency (ESA Copernicus Open Access, NASA Earthdata Open Policy); attribution required |
 | **Google Earth Engine (GEE)** | Satellite preprocessing & non-commercial EO pipelines | **Approved Non-Commercial Research Access** — strictly non-commercial usage only |
 | **ECMWF AIFS-ENS 2.0 (`ecmwf/aifs-ens-2.0`)** | Independent cross-model atmospheric hindcast verification | **CC-BY-4.0** (attribution to ECMWF required) |
+| **Open-Meteo Atmospheric Reference API** (*Powered by GoWeather AI*) | 7-day open numerical atmospheric model reference feed (`ECMWF IFS` / `NOAA GFS`) | **AGPL-3.0 external upstream service** — accessed strictly over HTTPS API; zero AGPL source code is vendored or linked in this Apache-2.0 repository |
+| **ECMWF Open Data (IFS)** | Global open numerical atmospheric model reference fields | **CC-BY-4.0** (attribution to ECMWF required) |
+| **NOAA GFS (Global Forecast System)** | Global open numerical atmospheric model reference fields | **Public Domain** (U.S. Government / NOAA NCEP) |
 | **Google DeepMind WeatherNext** | Independent cross-model atmospheric hindcast verification | **Approved Non-Commercial Research Access** — strictly non-commercial research verification only |
 | **Overture Maps Foundation** | Agricultural `land_use` (`paddy`, `cropland`, `orchard`, `farmland`, `aquaculture`, `vineyard`) & `water` themes | Theme-specific open licenses (**ODbL 1.0** / **CDLA-Permissive-2.0** per Overture Maps release manifest) |
 

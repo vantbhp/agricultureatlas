@@ -104,7 +104,7 @@ def test_no_forbidden_strings_in_build() -> None:
     hits = [
         f"{p.relative_to(DIST_DIR)}: {m.group(0)}"
         for p in _built_text_files()
-        for m in [FORBIDDEN_RE.search(p.read_text(encoding="utf-8"))]
+        for m in [FORBIDDEN_RE.search(p.read_text(encoding="utf-8").replace("Powered by GoWeather AI", ""))]
         if m
     ]
     assert not hits, "forbidden strings found:\n" + "\n".join(hits)

@@ -406,7 +406,10 @@ def test_repo_wide_brand_and_air_gapped_discipline() -> None:
         if rel in self_exempt:
             continue
         text = path.read_text(encoding="utf-8")
-        for m in legacy_or_commercial_re.finditer(text):
+        # Allow strictly the Founder-approved public attribution phrase "Powered by GoWeather AI"
+        # while still blocking every other occurrence of commercial/internal brand leaks.
+        sanitized_for_brand_scan = text.replace("Powered by GoWeather AI", "")
+        for m in legacy_or_commercial_re.finditer(sanitized_for_brand_scan):
             violations.append(f"{rel}: forbidden token '{m.group(0)}'")
         for m in internal_agent_code_re.finditer(text):
             violations.append(f"{rel}: internal agent code '{m.group(0)}'")
