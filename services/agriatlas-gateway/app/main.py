@@ -38,6 +38,7 @@ from app.core.agro_physics_engine import (
     resolve_agro_zone_for_h3,
 )
 from app.core.foundry_chat_service import (
+    DEFAULT_PRIMARY_MODEL,
     get_allowed_models,
     is_foundry_configured,
     run_foundry_agronomic_chat,
@@ -73,7 +74,7 @@ class ChatHistoryMessage(BaseModel):
 
 class AgroChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=3000)
-    model: str = Field("gpt-4.1-mini", max_length=64)
+    model: str = Field(DEFAULT_PRIMARY_MODEL, max_length=64)
     lang: str = Field("vi", max_length=8)
     h3_index: str = Field("8765b566affffff", min_length=5, max_length=32)
     agro_zone_code: Optional[str] = Field(None, max_length=24)
@@ -187,7 +188,8 @@ def list_foundry_chat_models() -> Dict[str, Any]:
     """Return available Azure AI Foundry inference models for agricultureatlas.org/chat."""
     return {
         "foundry_live": is_foundry_configured(),
-        "default_model": "gpt-4.1-mini",
+        "default_model": DEFAULT_PRIMARY_MODEL,
+        "sovereignty_guardrail": "VN_ISO_STRICT_TWO_LAYER",
         "models": get_allowed_models(),
     }
 

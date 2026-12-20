@@ -22,6 +22,8 @@ from app.core.agro_physics_engine import (
 )
 from app.core.foundry_chat_service import (
     DEFAULT_ALLOWED_MODELS,
+    DEFAULT_PRIMARY_MODEL,
+    enforce_vietnam_sovereignty_guardrail,
     get_allowed_models,
     is_foundry_configured,
     run_foundry_agronomic_chat,

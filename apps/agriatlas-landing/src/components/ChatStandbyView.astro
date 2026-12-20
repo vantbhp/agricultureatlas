@@ -13,7 +13,7 @@ const copy = isVi
   ? {
       badge: 'Trực tuyến · Azure AI Foundry + Google Earth Engine',
       title: 'Trợ lý Nông học & Bản đồ Vệ tinh GEE',
-      lead: 'Hỏi đáp trực tiếp với Azure AI Foundry trên ngữ cảnh 7 chỉ số nông học tham khảo FAO-56 và lớp ảnh vệ tinh Google Earth Engine (Sentinel-2 NDVI/NDWI, ERA5-Land, ESA WorldCover 10m) — không cần tự host bản đồ.',
+      lead: 'Hỏi đáp nông học trực tiếp trên ngữ cảnh 7 chỉ số tham khảo FAO-56 kết hợp ảnh vệ tinh Google Earth Engine (Sentinel-2 NDVI/NDWI, ERA5-Land, ESA WorldCover 10m).',
       note: 'Chỉ số nông học chỉ mang tính tham khảo từ công thức FAO-56 và Google Earth Engine, không phải bản tin dự báo hay cảnh báo khí tượng thủy văn chính thức.',
       modelLabel: 'Mô hình Azure AI Foundry',
       regionLabel: '5 vùng thí điểm Việt Nam (bấm vào bản đồ để lấy mẫu GEE bất kỳ điểm nào)',
@@ -44,7 +44,7 @@ const copy = isVi
   : {
       badge: 'Live · Azure AI Foundry + Google Earth Engine',
       title: 'Agronomic Reference Chat & GEE Satellite Atlas',
-      lead: 'Chat live with Azure AI Foundry grounded in 7 FAO-56 reference agronomic indices and live Google Earth Engine satellite layers (Sentinel-2 NDVI/NDWI, ERA5-Land soil moisture, ESA WorldCover 10m) with zero self-hosted map tiles.',
+      lead: 'Interactive agronomic reference Q&A grounded in 7 FAO-56 indices and live Google Earth Engine satellite layers (Sentinel-2 NDVI/NDWI, ERA5-Land soil moisture, ESA WorldCover 10m).',
       note: 'Agronomic indices are for reference only, derived from FAO-56 formulas and Google Earth Engine. Not weather forecasts or official warnings.',
       modelLabel: 'Azure AI Foundry Model',
       regionLabel: '5 Vietnam pilot zones (or click anywhere on the GEE map to sample)',
@@ -158,7 +158,11 @@ const indices: { field: string; nameKey: DictKey; unit: string }[] = [
 ];
 
 const defaultModels = [
-  { id: 'gpt-4.1-mini', label: isVi ? 'GPT-4.1 Mini (Mặc định · Nhanh)' : 'GPT-4.1 Mini (Default · Fast)' },
+  {
+    id: 'DeepSeek-V4.1-Flash-1017',
+    label: isVi ? 'DeepSeek-V4.1-Flash (Mặc định · Nhanh + Khiên Chủ quyền VN)' : 'DeepSeek-V4.1-Flash (Default · Fast + VN Guardrail)',
+  },
+  { id: 'gpt-4.1-mini', label: isVi ? 'GPT-4.1 Mini (Nhanh)' : 'GPT-4.1 Mini (Fast)' },
   { id: 'gpt-4.1', label: isVi ? 'GPT-4.1 (Phân tích Nông học Sâu)' : 'GPT-4.1 (Deep Agronomic Synthesis)' },
   { id: 'gpt-5-nano', label: isVi ? 'GPT-5 Nano (Suy luận Nhanh)' : 'GPT-5 Nano (Fast Reasoning)' },
   { id: 'gpt-5.1', label: isVi ? 'GPT-5.1 (Suy luận Chuyên sâu)' : 'GPT-5.1 (Flagship Reasoning)' },
@@ -529,7 +533,7 @@ const clientConfig = JSON.stringify({
         const data = await res.json();
         latestGeeTelemetry = data.gee_telemetry ?? null;
         renderGeeReadout(latestGeeTelemetry);
-        renderIndicators(data.indicators, data.reading?.traffic_light);
+        renderIndicators(data.indicators, data.reading?.traffic_light_status ?? data.reading?.traffic_light);
         if (geeBadgeEl) {
           geeBadgeEl.textContent = data.gee_telemetry?.gee_live
             ? `${cfg.copy.geeLiveTag} · ${data.gee_telemetry.latency_ms ?? ''}ms`
@@ -608,7 +612,7 @@ const clientConfig = JSON.stringify({
       );
 
       try {
-        const model = modelSelect?.value || 'gpt-4.1-mini';
+        const model = modelSelect?.value || 'DeepSeek-V4.1-Flash-1017';
         const res = await fetch(`${API_BASE}/api/v1/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -641,7 +645,10 @@ const clientConfig = JSON.stringify({
         appendMessage('assistant', data.reply || '', metaBits.join(' · '));
         chatHistory.push({ role: 'user', content: q }, { role: 'assistant', content: data.reply || '' });
         if (data.grounded_reading?.indicators) {
-          renderIndicators(data.grounded_reading.indicators, data.grounded_reading.traffic_light);
+          renderIndicators(
+            data.grounded_reading.indicators,
+            data.grounded_reading.traffic_light_status ?? data.grounded_reading.traffic_light,
+          );
         }
         if (data.gee_telemetry) {
           latestGeeTelemetry = data.gee_telemetry;

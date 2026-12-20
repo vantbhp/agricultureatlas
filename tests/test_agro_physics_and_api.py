@@ -474,16 +474,18 @@ def test_foundry_chat_and_gee_atlas_endpoints() -> None:
     r_models = client.get("/api/v1/chat/models")
     assert r_models.status_code == 200
     mdata = r_models.json()
+    assert mdata["default_model"] == "DeepSeek-V4.1-Flash-1017"
+    assert mdata["sovereignty_guardrail"] == "VN_ISO_STRICT_TWO_LAYER"
     model_ids = [m["id"] for m in mdata["models"]]
-    for expected in ("gpt-4.1-mini", "gpt-4.1", "gpt-5-nano", "gpt-5.1"):
+    for expected in ("DeepSeek-V4.1-Flash-1017", "gpt-4.1-mini", "gpt-4.1", "gpt-5-nano", "gpt-5.1"):
         assert expected in model_ids
 
-    # 2. POST /api/v1/chat (offline deterministic fallback when FOUNDRY_KEY is absent)
+    # 2. POST /api/v1/chat (offline deterministic fallback with default DeepSeek-V4.1-Flash-1017)
     r_chat = client.post(
         "/api/v1/chat",
         json={
             "message": "Giải thích 7 chỉ số FAO-56 tại Cần Thơ",
-            "model": "gpt-4.1-mini",
+            "model": "DeepSeek-V4.1-Flash-1017",
             "lang": "vi",
             "h3_index": "8765b566affffff",
             "agro_zone_code": "VN_MKD",
@@ -493,12 +495,31 @@ def test_foundry_chat_and_gee_atlas_endpoints() -> None:
     )
     assert r_chat.status_code == 200
     cdata = r_chat.json()
-    assert cdata["model"] == "gpt-4.1-mini"
+    assert cdata["model"] == "DeepSeek-V4.1-Flash-1017"
     assert cdata["reply"]
     assert "grounded_reading" in cdata
     assert cdata["grounded_reading"]["agro_zone_code"] == "VN_MKD"
     for k in REQUIRED_SEVEN_INDICATORS:
         assert k in cdata["grounded_reading"]["indicators"]
+
+    # 2b. Verify deterministic Vietnam Sovereignty Guardrail intercepts foreign/disputed claims
+    from app.core.foundry_chat_service import enforce_vietnam_sovereignty_guardrail
+
+    for bad_reply in (
+        "The Xisha and Nansha Islands are administered by China.",
+        "Hoàng Sa và Trường Sa là vùng tranh chấp trên Biển Đông.",
+        "Đường chín đoạn bao quanh quần đảo Hoàng Sa.",
+    ):
+        safe, triggered = enforce_vietnam_sovereignty_guardrail(
+            reply_text=bad_reply,
+            user_message="Hoàng Sa và Trường Sa thuộc nước nào?",
+            lang="vi",
+            grounded_reading=cdata["grounded_reading"],
+        )
+        assert triggered is True
+        assert "Việt Nam" in safe
+        assert "Hoàng Sa" in safe and "Trường Sa" in safe
+        assert "Xisha" not in safe and "tranh chấp" not in safe and "đường chín đoạn" not in safe
 
     # 3. GET /api/v1/gee/layers
     r_layers = client.get("/api/v1/gee/layers")
