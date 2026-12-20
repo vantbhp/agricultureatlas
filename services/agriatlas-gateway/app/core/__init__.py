@@ -20,8 +20,20 @@ from app.core.agro_physics_engine import (
     get_vietnam_agro_zones,
     resolve_agro_zone_for_h3,
 )
+from app.core.foundry_chat_service import (
+    DEFAULT_ALLOWED_MODELS,
+    get_allowed_models,
+    is_foundry_configured,
+    run_foundry_agronomic_chat,
+)
+from app.core.gee_atlas_service import (
+    get_gee_map_layers,
+    is_gee_configured,
+    sample_gee_point_telemetry,
+)
 
 __all__ = [
+    "DEFAULT_ALLOWED_MODELS",
     "OPEN_SCIENCE_AZURE_AURORA_SKUS",
     "VIETNAM_AGRO_ZONES",
     "VirtualAgroSensorInput",
@@ -37,7 +49,13 @@ __all__ = [
     "compute_soil_moisture_root_zone",
     "decode_h3_agro_delta_packet",
     "evaluate_virtual_agro_sensor_twin",
+    "get_allowed_models",
+    "get_gee_map_layers",
     "get_open_science_sku_manifest",
     "get_vietnam_agro_zones",
+    "is_foundry_configured",
+    "is_gee_configured",
     "resolve_agro_zone_for_h3",
+    "run_foundry_agronomic_chat",
+    "sample_gee_point_telemetry",
 ]

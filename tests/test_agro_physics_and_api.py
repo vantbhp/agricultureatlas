@@ -465,3 +465,59 @@ def test_open_science_citation_and_zenodo_metadata() -> None:
         for token in required_tokens:
             assert token in content, f"{label}: missing required metadata token '{token}'"
 
+
+def test_foundry_chat_and_gee_atlas_endpoints() -> None:
+    """Verify Azure Foundry chat and Google Earth Engine map/sample API contracts offline."""
+    client = TestClient(app)
+
+    # 1. GET /api/v1/chat/models
+    r_models = client.get("/api/v1/chat/models")
+    assert r_models.status_code == 200
+    mdata = r_models.json()
+    model_ids = [m["id"] for m in mdata["models"]]
+    for expected in ("gpt-4.1-mini", "gpt-4.1", "gpt-5-nano", "gpt-5.1"):
+        assert expected in model_ids
+
+    # 2. POST /api/v1/chat (offline deterministic fallback when FOUNDRY_KEY is absent)
+    r_chat = client.post(
+        "/api/v1/chat",
+        json={
+            "message": "Giải thích 7 chỉ số FAO-56 tại Cần Thơ",
+            "model": "gpt-4.1-mini",
+            "lang": "vi",
+            "h3_index": "8765b566affffff",
+            "agro_zone_code": "VN_MKD",
+            "lat": 10.0341,
+            "lon": 105.7875,
+        },
+    )
+    assert r_chat.status_code == 200
+    cdata = r_chat.json()
+    assert cdata["model"] == "gpt-4.1-mini"
+    assert cdata["reply"]
+    assert "grounded_reading" in cdata
+    assert cdata["grounded_reading"]["agro_zone_code"] == "VN_MKD"
+    for k in REQUIRED_SEVEN_INDICATORS:
+        assert k in cdata["grounded_reading"]["indicators"]
+
+    # 3. GET /api/v1/gee/layers
+    r_layers = client.get("/api/v1/gee/layers")
+    assert r_layers.status_code == 200
+    ldata = r_layers.json()
+    layer_ids = [l["id"] for l in ldata["layers"]]
+    for expected_layer in ("ndvi", "ndwi", "soil_moisture", "cropland", "true_color"):
+        assert expected_layer in layer_ids
+
+    # 4. GET /api/v1/gee/sample
+    r_sample = client.get(
+        "/api/v1/gee/sample",
+        params={"lat": 10.0341, "lon": 105.7875, "h3_index": "8765b566affffff", "agro_zone_code": "VN_MKD"},
+    )
+    assert r_sample.status_code == 200
+    sdata = r_sample.json()
+    assert "gee_telemetry" in sdata
+    assert "reading" in sdata
+    for k in REQUIRED_SEVEN_INDICATORS:
+        assert k in sdata["indicators"]
+
+

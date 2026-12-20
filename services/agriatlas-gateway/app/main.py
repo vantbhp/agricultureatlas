@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from pathlib import Path as FilePath
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Path, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from app import (
     __api_domain__,
@@ -36,6 +37,16 @@ from app.core.agro_physics_engine import (
     get_vietnam_agro_zones,
     resolve_agro_zone_for_h3,
 )
+from app.core.foundry_chat_service import (
+    get_allowed_models,
+    is_foundry_configured,
+    run_foundry_agronomic_chat,
+)
+from app.core.gee_atlas_service import (
+    get_gee_map_layers,
+    is_gee_configured,
+    sample_gee_point_telemetry,
+)
 
 app = FastAPI(
     title="Agriculture Atlas Virtual Agro-Sensor & Open-Science SKU Gateway",
@@ -50,9 +61,95 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_credentials=False,
-    allow_methods=["GET", "OPTIONS"],
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
+
+
+class ChatHistoryMessage(BaseModel):
+    role: str = Field(..., pattern="^(user|assistant)$")
+    content: str = Field(..., min_length=1, max_length=2500)
+
+
+class AgroChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=3000)
+    model: str = Field("gpt-4.1-mini", max_length=64)
+    lang: str = Field("vi", max_length=8)
+    h3_index: str = Field("8765b566affffff", min_length=5, max_length=32)
+    agro_zone_code: Optional[str] = Field(None, max_length=24)
+    lat: Optional[float] = Field(None, ge=-90.0, le=90.0)
+    lon: Optional[float] = Field(None, ge=-180.0, le=180.0)
+    history: List[ChatHistoryMessage] = Field(default_factory=list)
+    gee_telemetry: Optional[Dict[str, Any]] = None
+
+
+def _resolve_zone_by_coords(lat: float, lon: float) -> str:
+    """Resolve approximate Vietnam agro-ecological zone from WGS84 lat/lon."""
+    if lon >= 110.2:
+        return "VN_HS_TS"
+    if lat >= 19.5:
+        return "VN_RRD_NWM"
+    if lat <= 11.2 and lon <= 107.0:
+        return "VN_MKD"
+    if 11.2 < lat <= 15.2 and 107.0 <= lon <= 108.95:
+        return "VN_CH"
+    return "VN_CCC"
+
+
+def _evaluate_reading_with_gee(
+    h3_index: str,
+    agro_zone_code: Optional[str],
+    gee_telemetry: Optional[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Evaluate 7 FAO-56 reference indices, overriding zone defaults with live GEE telemetry when available."""
+    zone = resolve_agro_zone_for_h3(h3_index=h3_index, requested_zone=agro_zone_code)
+    defaults = zone["default_meteo"]
+    gt = gee_telemetry if (gee_telemetry and gee_telemetry.get("gee_live")) else {}
+
+    t_min = gt.get("temp_min_c") if gt.get("temp_min_c") is not None else defaults["temp_min_c"]
+    t_max = gt.get("temp_max_c") if gt.get("temp_max_c") is not None else defaults["temp_max_c"]
+    if t_max < t_min:
+        t_max = t_min
+    precip = gt.get("precip_mm_day") if gt.get("precip_mm_day") is not None else defaults["precip_mm_24h"]
+    soil_m = gt.get("soil_moisture_pct") if gt.get("soil_moisture_pct") is not None else defaults["smap_surface_moisture_pct"]
+    ndwi_v = gt.get("ndwi") if gt.get("ndwi") is not None else defaults["ndwi_sentinel2"]
+    rad_v = gt.get("solar_radiation_mj_m2_day")
+    if rad_v is None or rad_v < 2.0 or rad_v > 38.0:
+        rad_v = defaults["solar_radiation_mj_m2_day"]
+    land_use = gt.get("inferred_land_use") or zone["default_land_use"]
+
+    sensor_input = VirtualAgroSensorInput(
+        h3_index=h3_index,
+        agro_zone_code=zone["zone_code"],
+        dominant_land_use=land_use,
+        temp_min_c=float(t_min),
+        temp_max_c=float(t_max),
+        relative_humidity_pct=float(defaults["relative_humidity_pct"]),
+        wind_speed_2m_ms=float(defaults["wind_speed_2m_ms"]),
+        solar_radiation_mj_m2_day=float(rad_v),
+        precip_mm_24h=float(max(0.0, precip)),
+        elevation_m=float(defaults["elevation_m"]),
+        smap_surface_moisture_pct=float(min(100.0, max(0.0, soil_m))),
+        sar_vh_vv_db=float(defaults["sar_vh_vv_db"]),
+        ndwi_sentinel2=float(max(-1.0, min(1.0, ndwi_v))),
+        estuary_salinity_g_l=float(defaults["estuary_salinity_g_l"]),
+        canal_distance_m=float(defaults["canal_distance_m"]),
+        tidal_surge_m=float(defaults["tidal_surge_m"]),
+        crop_base_temp_c=float(zone["default_crop_base_temp_c"]),
+        prior_gdd_accumulated=float(defaults["prior_gdd_accumulated"]),
+    )
+    reading = evaluate_virtual_agro_sensor_twin(sensor_input)
+    payload = asdict(reading)
+    payload["indicators"] = {
+        "soil_moisture_root_zone": reading.soil_moisture_root_zone,
+        "et0_mm_day": reading.et0_mm_day,
+        "gdd_accumulated": reading.gdd_accumulated,
+        "salinity_risk_index": reading.salinity_risk_index,
+        "frost_risk_index": reading.frost_risk_index,
+        "leaf_wetness_hours": reading.leaf_wetness_hours,
+        "crop_stress_gravity_score": reading.crop_stress_gravity_score,
+    }
+    return payload
 
 
 @app.get("/healthz", tags=["System"])
@@ -80,6 +177,98 @@ def healthz() -> Dict[str, Any]:
         "sovereignty_verified": True,
         "vietnam_zone_count": len(VIETNAM_AGRO_ZONES),
         "sku_count": len(OPEN_SCIENCE_AZURE_AURORA_SKUS),
+        "foundry_configured": is_foundry_configured(),
+        "gee_configured": is_gee_configured(),
+    }
+
+
+@app.get("/api/v1/chat/models", tags=["Azure Foundry Agronomic Chat"])
+def list_foundry_chat_models() -> Dict[str, Any]:
+    """Return available Azure AI Foundry inference models for agricultureatlas.org/chat."""
+    return {
+        "foundry_live": is_foundry_configured(),
+        "default_model": "gpt-4.1-mini",
+        "models": get_allowed_models(),
+    }
+
+
+@app.post("/api/v1/chat", tags=["Azure Foundry Agronomic Chat"])
+def post_agronomic_chat(req: AgroChatRequest) -> Dict[str, Any]:
+    """Grounded bilingual agronomic reference chat powered by Azure AI Foundry + FAO-56 + GEE."""
+    zone_code = req.agro_zone_code
+    if zone_code is not None and zone_code not in VIETNAM_AGRO_ZONES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported agro_zone_code '{zone_code}'. Must be one of {list(VIETNAM_AGRO_ZONES.keys())}",
+        )
+    if zone_code is None and req.lat is not None and req.lon is not None:
+        zone_code = _resolve_zone_by_coords(req.lat, req.lon)
+
+    gee_data = req.gee_telemetry
+    if gee_data is None and req.lat is not None and req.lon is not None and is_gee_configured():
+        gee_data = sample_gee_point_telemetry(req.lat, req.lon)
+
+    grounded = _evaluate_reading_with_gee(
+        h3_index=req.h3_index,
+        agro_zone_code=zone_code,
+        gee_telemetry=gee_data,
+    )
+
+    try:
+        chat_res = run_foundry_agronomic_chat(
+            message=req.message,
+            model=req.model,
+            lang=req.lang,
+            history=[{"role": h.role, "content": h.content} for h in req.history],
+            grounded_reading=grounded,
+            gee_telemetry=gee_data,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    is_vi = req.lang.lower().startswith("vi")
+    return {
+        **chat_res,
+        "grounded_reading": grounded,
+        "gee_telemetry": gee_data,
+        "disclaimer": (
+            "Chỉ số nông học chỉ mang tính tham khảo từ công thức FAO-56 và Google Earth Engine, "
+            "không phải bản tin dự báo hay cảnh báo khí tượng thủy văn chính thức."
+            if is_vi
+            else "Reference agronomic indices derived from FAO-56 physics and Google Earth Engine only. "
+            "Not official weather forecasts or statutory warnings."
+        ),
+    }
+
+
+@app.get("/api/v1/gee/layers", tags=["Google Earth Engine Atlas"])
+def read_gee_map_layers(
+    refresh: bool = Query(False, description="Force refresh cached GEE map tile URLs"),
+) -> Dict[str, Any]:
+    """Return live Google Earth Engine XYZ map tile URLs (zero self-hosted map tiles)."""
+    return get_gee_map_layers(force_refresh=refresh)
+
+
+@app.get("/api/v1/gee/sample", tags=["Google Earth Engine Atlas"])
+def read_gee_point_sample(
+    lat: float = Query(..., ge=-85.0, le=85.0, description="WGS84 latitude"),
+    lon: float = Query(..., ge=-180.0, le=180.0, description="WGS84 longitude"),
+    h3_index: str = Query("8765b566affffff", min_length=5, max_length=32),
+    agro_zone_code: Optional[str] = Query(None),
+) -> Dict[str, Any]:
+    """Sample live Google Earth Engine satellite observations at (lat, lon) and compute 7 FAO-56 indices."""
+    if agro_zone_code is not None and agro_zone_code not in VIETNAM_AGRO_ZONES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported agro_zone_code '{agro_zone_code}'. Must be one of {list(VIETNAM_AGRO_ZONES.keys())}",
+        )
+    zone_code = agro_zone_code or _resolve_zone_by_coords(lat, lon)
+    gee_data = sample_gee_point_telemetry(lat, lon)
+    reading = _evaluate_reading_with_gee(h3_index=h3_index, agro_zone_code=zone_code, gee_telemetry=gee_data)
+    return {
+        "gee_telemetry": gee_data,
+        "reading": reading,
+        "indicators": reading["indicators"],
     }
 
 
@@ -273,9 +462,19 @@ def run_zero_footprint_server(host: str = "127.0.0.1", port: int = 8090) -> None
 
     class FastAPIBridgeHandler(BaseHTTPRequestHandler):
         def _handle(self, method: str) -> None:
+            body_in = b""
+            if method == "POST":
+                length = int(self.headers.get("Content-Length", "0") or "0")
+                body_in = self.rfile.read(length) if length > 0 else b""
             with asgi_lock:
                 if method == "OPTIONS":
                     resp = asgi_client.options(self.path)
+                elif method == "POST":
+                    resp = asgi_client.post(
+                        self.path,
+                        content=body_in,
+                        headers={"Content-Type": self.headers.get("Content-Type", "application/json")},
+                    )
                 else:
                     resp = asgi_client.get(self.path)
             self.send_response(resp.status_code)
@@ -298,6 +497,9 @@ def run_zero_footprint_server(host: str = "127.0.0.1", port: int = 8090) -> None
 
         def do_GET(self) -> None:
             self._handle("GET")
+
+        def do_POST(self) -> None:
+            self._handle("POST")
 
         def do_HEAD(self) -> None:
             self._handle("HEAD")
